@@ -1,533 +1,558 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta
-    name="description"
-    content="Fictional corrections intelligence analysis training workbench."
-  >
-
-  <title>
-    Case Desk | Corrections Intelligence Workbench
-  </title>
-
-  <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="case-desk.css">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corrections Intelligence Workbench</title>
+<style>
+*{box-sizing:border-box}
+:root{
+  --ink:#172d38;--muted:#526773;--line:#c7d2d5;--paper:#f2f5f4;
+  --nav:#122e3b;--teal:#126659;--pale:#e8f2ef;--gold:#edc681
+}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+button,input,select,textarea{font:inherit}
+a{color:var(--teal)}
+button,.button{
+  display:inline-block;border:1px solid var(--line);border-radius:4px;
+  background:white;color:var(--ink);padding:.48rem .8rem;cursor:pointer;
+  text-decoration:none;font-weight:600
+}
+button:hover,.button:hover{border-color:var(--teal);background:var(--pale)}
+button.active,.button.active,.primary{background:var(--teal);color:white;border-color:var(--teal)}
+:focus-visible{outline:3px solid #ad731c;outline-offset:3px}
+.skip{position:absolute;left:8px;top:-80px;z-index:5;background:white;padding:10px}
+.skip:focus{top:8px}
+.sidebar{
+  position:fixed;inset:0 auto 0 0;width:215px;background:var(--nav);color:white;
+  display:flex;flex-direction:column;padding:26px 15px
+}
+.brand{display:flex;gap:10px;align-items:center;line-height:1.2;font-weight:650}
+.seal{font:22px Georgia;color:var(--gold);border:1px solid var(--gold);border-radius:50%;padding:9px 6px}
+.brand small,.foot small{display:block;color:#c1d2d8}
+nav{display:grid;gap:5px;margin-top:36px}
+nav a{color:#dce8ea;text-decoration:none;padding:10px;border-left:3px solid transparent}
+nav a[aria-current]{background:#244756;border-color:var(--gold);color:white}
+.foot{margin-top:auto;border-top:1px solid #47616b;padding-top:12px;font-size:14px}
+main{margin-left:215px;min-width:0}
+header{
+  display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px;
+  background:white;border-bottom:1px solid var(--line);padding:13px clamp(16px,3vw,40px)
+}
+header,.eyebrow,.code,.mini{font:12px/1.55 ui-monospace,monospace}
+.eyebrow{display:block;color:var(--teal);font-weight:700;letter-spacing:.08em;text-transform:uppercase}
+#view{max-width:1460px;margin:auto;padding:25px clamp(15px,3vw,40px) 60px}
+h1,h2,h3,p{margin:0 0 .65rem}
+h1,h2{font-family:Georgia,serif;line-height:1.12}
+h1{font-size:clamp(33px,4vw,49px);margin:.15em 0}
+h2{font-size:25px}
+h3{font-size:17px}
+.lead,.muted,small{color:var(--muted)}
+.lead{max-width:78ch;margin-bottom:20px}
+.grid{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px;align-items:start}
+.card,.hero{
+  min-width:0;background:white;border:1px solid var(--line);border-radius:6px;
+  padding:clamp(15px,2vw,25px);margin-bottom:15px;overflow-wrap:anywhere
+}
+.hero{background:var(--nav);color:white;border-top:4px solid var(--gold)}
+.hero h2{font-size:clamp(27px,3vw,38px);margin:.3em 0}
+.hero .eyebrow{color:var(--gold)}.hero p,.hero small{color:#dbe7ea}
+.hero .button{background:var(--gold);color:var(--ink);border-color:var(--gold)}
+.stats,.row{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap}
+.stats{border-top:1px solid #46616b;margin-top:16px;padding-top:12px;gap:22px}
+.stats b,.entry b,.entry small{display:block}.stats b{font:25px Georgia}
+.entry{display:block;padding:10px;border-top:1px solid var(--line);text-decoration:none;color:var(--ink)}
+.entry:hover,.entry.selected{background:var(--pale)}.entry.selected{box-shadow:inset 3px 0 var(--teal)}
+label,legend{font-weight:650}label{display:block;margin:10px 0 4px}
+input:not([type=checkbox]),select,textarea{
+  width:100%;min-width:0;padding:8px 10px;color:var(--ink);
+  background:white;border:1px solid #92a5ac;border-radius:4px
+}
+textarea{min-height:76px;resize:vertical}
+.check{font-weight:400}.check input{margin-right:7px}
+fieldset{border:1px solid var(--line);margin:12px 0;padding:10px}
+hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.note{background:#eef5f2;border-left:3px solid var(--teal);padding:10px 12px;margin:10px 0}
+.event{margin:12px 0;border-left:3px solid #99bcb2;padding-left:12px}
+.tabs{margin-bottom:16px}.citations a{margin-right:9px}
+.chart{width:100%;display:block;background:#f5f8f7;border:1px solid var(--line);margin:12px 0}
+#map{touch-action:none}
+.chart text{font:700 12px ui-monospace,monospace;text-anchor:middle;pointer-events:none}
+.chart [data-node],.chart [data-shared]{cursor:pointer}
+details{padding:8px 0;border-top:1px solid var(--line)}summary{cursor:pointer;font-weight:650}
+#msg:not(:empty){position:fixed;right:12px;bottom:12px;z-index:4;background:var(--nav);color:white;padding:10px 16px;border-radius:4px;max-width:90vw}
+#printout{display:none}
+@media(max-width:820px){
+  .sidebar{position:static;width:auto;padding:12px 15px}.foot{display:none}
+  nav{display:flex;flex-wrap:wrap;margin-top:10px;gap:2px}nav a{padding:5px 8px;font-size:14px}
+  main{margin:0}.grid{grid-template-columns:1fr;gap:0}
+}
+@media print{
+  .sidebar,header,.skip,#view,#msg{display:none!important}
+  main{margin:0}body{background:white;color:black}
+  #printout{display:block;white-space:pre-wrap;font:11pt/1.5 Georgia;margin:1cm}
+}
+</style>
 </head>
-
-<body data-page="overview">
-  <aside class="sidebar" id="sidebar">
-    <div class="agency-mark">
-      <span class="seal">CI</span>
-
-      <div>
-        <strong>Corrections Intelligence</strong>
-        <small>Analytical Workbench</small>
-      </div>
-    </div>
-
-    <div class="case-selector">
-      <span>SELECTED CASE</span>
-      <strong id="sidebarCaseId">CR-2026-014</strong>
-      <small id="sidebarCaseName">Communication Review</small>
-    </div>
-
-    <nav class="primary-nav" aria-label="Case workspace">
-      <a
-        class="nav-link"
-        data-nav="overview"
-        href="index.html"
-      >
-        <span>01</span>
-
-        <div>
-          Case Desk
-          <small>Queue, tasking, and status</small>
-        </div>
-      </a>
-
-      <a
-        class="nav-link"
-        data-nav="reports"
-        href="reports.html"
-      >
-        <span>02</span>
-
-        <div>
-          Source Reporting
-          <small>Evaluate collected records</small>
-        </div>
-      </a>
-
-      <a
-        class="nav-link"
-        data-nav="analysis"
-        href="analysis.html"
-      >
-        <span>03</span>
-
-        <div>
-          Analytical Workspace
-          <small>Links, timeline, hypotheses</small>
-        </div>
-      </a>
-
-      <a
-        class="nav-link"
-        data-nav="brief"
-        href="brief.html"
-      >
-        <span>04</span>
-
-        <div>
-          Intelligence Brief
-          <small>Judgments and gaps</small>
-        </div>
-      </a>
-    </nav>
-
-    <div class="sidebar-status">
-      <div>
-        <span>PRIMARY CASE PROGRESS</span>
-        <strong id="sidebarProgress">0%</strong>
-      </div>
-
-      <div class="progress-track">
-        <span id="sidebarProgressBar"></span>
-      </div>
-
-      <small>
-        Draft work is saved only in this browser
-      </small>
-    </div>
-
-    <div class="classification">
-      UNCLASSIFIED // TRAINING
-    </div>
-  </aside>
-
-  <div class="app-shell">
-    <header class="utility-bar">
-      <button
-        class="menu-button"
-        id="menuButton"
-        type="button"
-        aria-label="Open navigation"
-      >
-        Menu
-      </button>
-
-      <div>
-        <span
-          class="breadcrumb"
-          id="caseBreadcrumb"
-        >
-          CASEWORK / CR-2026-014 / CASE DESK
-        </span>
-
-        <strong>Case Desk</strong>
-      </div>
-
-      <div class="utility-actions">
-        <span class="system-status">
-          <i></i>
-          Local training workspace
-        </span>
-
-        <button
-          class="text-button"
-          id="resetWorkspace"
-          type="button"
-        >
-          Reset primary case
-        </button>
-      </div>
-    </header>
-
-    <main class="workspace desk-workspace">
-      <section class="desk-introduction">
-        <div>
-          <span>ANALYST WORKSPACE</span>
-
-          <h1>Assigned case desk</h1>
-
-          <p>
-            Review assigned cases, evaluate the available
-            reporting, and document the next analytical action.
-          </p>
-        </div>
-
-        <div class="desk-summary">
-          <span>
-            <strong>3</strong>
-            Assigned
-          </span>
-
-          <span>
-            <strong>2</strong>
-            Active
-          </span>
-
-          <span>
-            <strong>1</strong>
-            Pending
-          </span>
-        </div>
-      </section>
-
-      <section
-        class="case-desk"
-        aria-label="Case management workspace"
-      >
-        <section class="case-workbench">
-          <header class="workbench-header">
-            <div>
-              <span id="selectedCaseId">
-                CR-2026-014
-              </span>
-
-              <h1 id="selectedCaseTitle">
-                Possible coordinated communication activity
-              </h1>
-            </div>
-
-            <div class="workbench-status">
-              <span id="selectedCasePriority">
-                ROUTINE
-              </span>
-
-              <strong id="selectedCaseStatus">
-                ACTIVE REVIEW
-              </strong>
-            </div>
-          </header>
-
-          <nav
-            class="record-tabs"
-            aria-label="Selected case sections"
-          >
-            <button class="active" type="button">
-              Summary
-            </button>
-
-            <a
-              id="caseReportsLink"
-              href="reports.html"
-            >
-              Reports
-            </a>
-
-            <a
-              id="caseEntitiesLink"
-              href="analysis.html#entity-section"
-            >
-              Entities
-            </a>
-
-            <a
-              id="caseTimelineLink"
-              href="analysis.html#timeline-section"
-            >
-              Timeline
-            </a>
-
-            <a
-              id="caseProductLink"
-              href="brief.html"
-            >
-              Products
-            </a>
-          </nav>
-
-          <div class="record-sheet">
-            <section class="case-summary-section">
-              <div class="section-heading">
-                <div>
-                  <span>CASE SUMMARY</span>
-
-                  <small id="selectedCaseUpdated">
-                    Updated 19 Nov 2026
-                  </small>
-                </div>
-              </div>
-
-              <dl class="case-fields">
-                <div>
-                  <dt>Lead analyst</dt>
-
-                  <dd id="selectedCaseAnalyst">
-                    C. Gomez
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Due date</dt>
-
-                  <dd id="selectedCaseDue">
-                    20 Nov 2026
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Case type</dt>
-
-                  <dd id="selectedCaseType">
-                    Communication review
-                  </dd>
-                </div>
-
-                <div>
-                  <dt>Review stage</dt>
-
-                  <dd id="selectedCaseStage">
-                    Source evaluation
-                  </dd>
-                </div>
-              </dl>
-
-              <p
-                id="selectedCaseSummary"
-                class="case-summary-text"
-              ></p>
-            </section>
-
-            <section
-              class="analytic-snapshot"
-              aria-label="Analytical snapshot"
-            >
-              <div class="section-heading">
-                <div>
-                  <span>ANALYTICAL SNAPSHOT</span>
-                  <small>Preliminary working view</small>
-                </div>
-              </div>
-
-              <div class="snapshot-grid">
-                <div>
-                  <span>Evidence base</span>
-
-                  <strong id="snapshotEvidence">
-                    8 source reports
-                  </strong>
-                </div>
-
-                <div>
-                  <span>Coverage</span>
-
-                  <strong id="snapshotCoverage">
-                    4 indexed entities
-                  </strong>
-                </div>
-
-                <div>
-                  <span>Assessment posture</span>
-
-                  <strong id="snapshotPosture">
-                    Source evaluation
-                  </strong>
-                </div>
-
-                <div>
-                  <span>Uncertainty</span>
-
-                  <strong id="snapshotUncertainty">
-                    Moderate
-                  </strong>
-                </div>
-              </div>
-            </section>
-
-            <section class="requirement-section">
-              <div class="section-heading">
-                <div>
-                  <span>INTELLIGENCE REQUIREMENT</span>
-                  <small>IR-01</small>
-                </div>
-              </div>
-
-              <p
-                class="requirement-text"
-                id="selectedCaseRequirement"
-              ></p>
-
-              <ol
-                class="kiq-list"
-                id="selectedCaseQuestions"
-              ></ol>
-            </section>
-
-            <div class="case-detail-grid">
-              <section class="detail-section">
-                <div class="section-heading">
-                  <div>
-                    <span>CASE HOLDINGS</span>
-                    <small>Current inventory</small>
-                  </div>
-                </div>
-
-                <table class="holdings-table">
-                  <thead>
-                    <tr>
-                      <th>Collection</th>
-                      <th>Count</th>
-                      <th>Review state</th>
-                    </tr>
-                  </thead>
-
-                  <tbody id="selectedCaseHoldings"></tbody>
-                </table>
-              </section>
-
-              <section class="detail-section">
-                <div class="section-heading">
-                  <div>
-                    <span>RECENT ACTIVITY</span>
-                    <small>Most recent first</small>
-                  </div>
-                </div>
-
-                <div
-                  class="activity-register"
-                  id="selectedCaseActivity"
-                ></div>
-              </section>
-            </div>
-          </div>
-        </section>
-
-        <aside class="case-side-column">
-          <section class="case-queue-panel">
-            <header class="side-panel-header">
-              <div>
-                <span>CASE QUEUE</span>
-                <strong>Assigned workload</strong>
-              </div>
-
-              <b id="queueCount">3</b>
-            </header>
-
-            <div
-              class="queue-filters"
-              role="group"
-              aria-label="Filter case queue"
-            >
-              <button
-                class="active"
-                type="button"
-                data-case-filter="ALL"
-              >
-                All
-              </button>
-
-              <button
-                type="button"
-                data-case-filter="ACTIVE"
-              >
-                Active
-              </button>
-
-              <button
-                type="button"
-                data-case-filter="PENDING"
-              >
-                Pending
-              </button>
-            </div>
-
-            <div
-              class="case-queue-list"
-              id="caseQueue"
-            ></div>
-          </section>
-
-          <section class="case-inspector">
-            <header class="side-panel-header">
-              <div>
-                <span>ANALYST TASKING</span>
-                <strong>Next steps</strong>
-              </div>
-            </header>
-
-            <section class="inspector-section next-action-section">
-              <span class="inspector-label">
-                NEXT ACTION
-              </span>
-
-              <strong id="selectedCaseNextAction"></strong>
-              <p id="selectedCaseNextDetail"></p>
-            </section>
-
-            <section class="inspector-section">
-              <div class="inspector-heading">
-                <span>WORK COMPLETION</span>
-                <b id="selectedCaseProgressText">0%</b>
-              </div>
-
-              <div class="inspector-progress">
-                <span id="selectedCaseProgressBar"></span>
-              </div>
-            </section>
-
-            <section class="inspector-section">
-              <span class="inspector-label">
-                OPEN TASKS
-              </span>
-
-              <ul
-                class="task-register"
-                id="selectedCaseTasks"
-              ></ul>
-            </section>
-
-            <section class="inspector-section">
-              <span class="inspector-label">
-                COLLECTION GAPS
-              </span>
-
-              <ul
-                class="gap-register"
-                id="selectedCaseGaps"
-              ></ul>
-            </section>
-
-            <section class="inspector-section analyst-note-section">
-              <label for="caseDeskNote">
-                ANALYST DESK NOTE
-              </label>
-
-              <textarea
-                id="caseDeskNote"
-                rows="4"
-                placeholder="Record a short note for this case..."
-              ></textarea>
-
-              <button
-                class="secondary-button"
-                id="saveCaseDeskNote"
-                type="button"
-              >
-                Save case note
-              </button>
-            </section>
-
-            <div class="training-caveat">
-              All cases and identifiers are fictional
-              training data.
-            </div>
-          </section>
-        </aside>
-      </section>
-    </main>
-  </div>
-
-  <div
-    class="toast"
-    id="toast"
-    role="status"
-    aria-live="polite"
-  ></div>
-
-  <script src="case-desk.js"></script>
+<body>
+<a href="#main" class="skip">Skip to workspace</a>
+<aside class="sidebar">
+  <div class="brand"><span class="seal">CI</span><div>Corrections Intelligence<small>Analyst Workbench</small></div></div>
+  <nav aria-label="Workspace"></nav>
+  <div class="foot">Training edition<small>Fictional case files · Project 02</small></div>
+</aside>
+<main id="main" tabindex="-1">
+  <header><span id="crumb">WORKBENCH / CASE DESK</span><span id="storage">Local workspace</span></header>
+  <div id="view"></div><div id="printout"></div>
+</main>
+<div id="msg" role="status" aria-live="polite"></div>
+<noscript>Enable JavaScript to use the workbench.</noscript>
+
+<script>
+"use strict";
+
+/* CASE FILES
+   Report format: day, title, source, reference IDs, record, limitation.
+   Every date below is in November 2026. All material is fictional. */
+const cases=[
+{
+ n:"014",title:"Possible coordinated communication",queue:"Active",priority:"Routine",
+ question:"Do the records show coordinated communication, or could routine activity explain the overlap?",
+ intro:"Two people appear together in several records. Decide what the records establish and whether they came from independent sources.",
+ hyp:["The records support coordinated communication.","Ordinary shared activity explains the overlap."],
+ gaps:["Who used the referenced device during the relevant period?","What did the original writer mean by G-01?"],
+ rows:[
+ [10,"Common-area observation","Officer observation","P-01 P-02","An officer saw P-01 and P-02 in the same common area during the same period. The note records no conversation or exchange.","Shared space establishes proximity, not intent."],
+ [10,"Device reference in phone note","Monitoring note","P-02 D-01","A note associates P-02 with a generic device reference, D-01. That reference also appears in an administrative record.","The reference does not establish ownership or exclusive use."],
+ [11,"Property receipt","Property register","P-01 D-01","A receipt lists D-01 under P-01. It contains no communication content.","The receipt does not establish who used the item that day."],
+ [11,"Program attendance","Attendance register","P-01 P-02","Both people appear on the same scheduled program attendance sheet.","A routine program gives an ordinary explanation for shared presence."],
+ [11,"Movement log entry","Movement register","P-02 G-01","An entry about P-02 includes the marker G-01 without defining it.","An unexplained marker does not establish affiliation."],
+ [12,"Follow-up observation","Officer observation","P-01 G-01","A separate observation about P-01 uses the same marker, G-01.","Repeated terminology may reflect a shared reporting practice."],
+ [12,"Routine assignment","Administrative roster","P-02","The roster places P-02 in the unit on a regular assignment.","The roster says nothing about a conversation."],
+ [12,"Interview account","Uncorroborated interview","P-01 D-01 G-01","An interview mentions P-01, the device and the marker together without firsthand detail.","The account identifies a question to check, not a verified relationship."]]
+},
+{
+ n:"019",title:"Possible contraband movement pattern",queue:"Active",priority:"Elevated",
+ question:"Do repeated inventory discrepancies show a movement pattern, or did later paperwork repeat the first count?",
+ intro:"Two entries appear to describe missing property. Rebuild the sequence before counting them as two incidents.",
+ hyp:["Two separate discrepancies occurred.","One count difference was copied into a later summary."],
+ gaps:["Is there an independently signed second count?","Does the correction refer to the same batch?"],
+ rows:[
+ [13,"Intake count","Intake register","LOT-6 LOC-B","An intake sheet lists twelve sealed property packets in batch LOT-6 at Records Bay B.","The sheet records the expected count, not a physical check."],
+ [14,"Count exception","Clerk count","LOT-6 LOC-B","A clerk counted eleven packets and opened an exception.","The time of the previous physical count is missing."],
+ [15,"Handover summary","Copied summary","LOT-6","A handover repeats the clerk's wording and cites the original exception.","The handover is not an independent count."],
+ [16,"Receipt correction","Receipt ledger","LOT-6 DOC-7","A correction on form DOC-7 changes the expected count from twelve to eleven.","The amendment does not explain the original entry."],
+ [17,"Second shelf check","Independent count","LOC-B LOT-6","A different clerk counted eleven packets during a later check.","The later count cannot establish what happened earlier."],
+ [18,"Index crosswalk","Records index","DOC-7 LOC-B","The index places the receipt correction in the Records Bay B file.","A filing link does not establish movement or intent."]]
+},
+{
+ n:"021",title:"Threat reporting validation",queue:"Pending",priority:"Priority review",
+ question:"How many independent accounts support the concern in the intake summary?",
+ intro:"Four documents mention one concern. Trace where each account came from before treating repetition as confirmation.",
+ hyp:["Several witnesses independently raised the concern.","Several documents repeat one initial account."],
+ gaps:["Is there a firsthand statement?","Which details have independent confirmation?"],
+ rows:[
+ [16,"Initial concern","Intake interview","INT-3 EVT-2","A person described hearing a general concern from someone else. They did not report observing an incident.","This is a secondhand account."],
+ [17,"Shift handover","Shift digest","INT-3 EVT-2","A handover cites intake INT-3 and repeats its wording.","The digest adds no new witness."],
+ [17,"Referral summary","Referral desk","EVT-2 REF-9","A referral describes the concern and names the shift digest as its source.","A separate document is not a separate origin."],
+ [18,"Follow-up clarification","Follow-up interview","INT-3 REF-9","The original speaker clarifies that they did not personally see an incident.","The clarification limits what can be stated. It does not settle whether an incident occurred."]]
+},
+{
+ n:"024",title:"Duplicate incident entries",queue:"Pending",priority:"Routine",
+ question:"Do two rows describe separate events or two versions of the same event?",
+ intro:"A weekly tally includes two similar entries. Compare the original with the amendment before briefing the total.",
+ hyp:["The tally contains two independent events.","An amended record was counted twice."],
+ gaps:["Was the original row retired?","Does the later date mark the event or the data entry?"],
+ rows:[
+ [18,"Original daily entry","Daily log","EVT-8 LOC-B","A daily entry describes a property return at Records Bay B under event EVT-8.","The log gives the event date but no end time."],
+ [19,"Amended entry","Correction desk","EVT-8 DOC-7","A correction adds the receiving clerk to EVT-8 using form DOC-7.","The same form code is used in other cases; it is not a unique event ID."],
+ [20,"Weekly tally","Weekly extract","EVT-8","The weekly extract includes the original and amended entries as separate rows.","Two rows may describe one event."],
+ [21,"Clerk confirmation","Clerk interview","EVT-8 LOC-B","The receiving clerk recalls one return at the bay and recognizes the amendment.","Memory supports but cannot replace the original audit trail."]]
+},
+{
+ n:"027",title:"Outside correspondence attribution",queue:"Active",priority:"Elevated",
+ question:"Can two correspondence records be attributed to the same sender?",
+ intro:"Two records share a return label. Check whether the label identifies a writer, an office, or neither.",
+ hyp:["Both records came from one sender.","A shared office label explains the similarity."],
+ gaps:["Is there an independent identifier for either writer?","Does the register distinguish the writer from the return address?"],
+ rows:[
+ [20,"First correspondence entry","Mail register","MAIL-A ORG-4","An entry records a return label for community office ORG-4. No named sender was recorded.","A return label identifies an office, not the writer."],
+ [21,"Second correspondence entry","Mail register","MAIL-B ORG-4","A second entry uses the same office label but different initials.","Initials do not verify identity."],
+ [22,"Routing guidance","Office bulletin","ORG-4","A bulletin states that multiple volunteers use the same return label.","This offers an alternative explanation without identifying either sender."],
+ [23,"Index referral","Referral desk","MAIL-B REF-9","A routing slip carries the shared desk reference REF-9.","Shared administrative routing does not establish that the subjects know each other."]]
+}
+];
+
+const labels={
+ "P-01":"Person A","P-02":"Person B","D-01":"Device reference","G-01":"Unverified marker",
+ "LOT-6":"Property batch","LOC-B":"Records Bay B","DOC-7":"Correction form",
+ "INT-3":"Intake account","EVT-2":"Reported concern","REF-9":"Referral desk",
+ "EVT-8":"Property return","ORG-4":"Community office","MAIL-A":"First entry","MAIL-B":"Second entry"
+};
+for(const f of cases){
+ f.id="CR-2026-"+f.n;
+ f.reports=f.rows.map(([day,title,origin,refs,body,limit],i)=>({
+   id:"RPT-"+f.n+"-"+String(i+1).padStart(2,"0"),day,title,origin,refs:refs.split(" "),body,limit
+ }));
+}
+
+const $=s=>document.querySelector(s);
+const esc=x=>String(x??"").replace(/[&<>"']/g,ch=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[ch]));
+const pages={desk:"Case Desk",reports:"Source Reporting",analysis:"Analysis",brief:"Intelligence Brief",guide:"Field Guide"};
+const tabs={links:"Link chart",atlas:"Across cases",timeline:"Timeline",hypotheses:"Hypotheses",findings:"Findings"};
+const fields={
+ briefBluf:"Bottom line",briefJudgments:"Key judgments",briefConfidence:"Confidence and why",
+ briefAlternative:"Alternative explanation",briefGaps:"What is still unknown?",briefRecommendations:"Suggested follow-up"
+};
+const KEY="ciw-p02-workspace";
+function read(key,fallback){
+ try{return JSON.parse(localStorage.getItem(key))??fallback}catch{return fallback}
+}
+let db=read(KEY,null);
+if(!db?.cases){
+ const old=read("corrections-intelligence-workbench-v3",{}),notes=read("ciw-case-desk-notes",{});
+ db={cases:{}};
+ for(const f of cases)db.cases[f.n]={note:notes[f.id]||""};
+ Object.assign(db.cases["014"],{reviews:old.reviews||{},findings:old.findings||[],brief:old.brief||{}});
+}
+function workspace(f){
+ const v=db.cases[f.n]||={};
+ for(const k of ["reviews","brief","hyp","checks","drafts"])v[k]||={};
+ v.findings||=[];v.note||="";return v;
+}
+let msgTimer;
+function say(text){
+ $("#msg").textContent=text;clearTimeout(msgTimer);
+ msgTimer=setTimeout(()=>$("#msg").textContent="",3200);
+}
+function save(message){
+ try{
+   localStorage.setItem(KEY,JSON.stringify(db));$("#storage").textContent="Saved on this device";
+   if(message)say(message);
+ }catch{$("#storage").textContent="Temporary session";say("Browser saving is unavailable. Export the brief before closing.")}
+}
+let last="014";
+try{last=localStorage.getItem("ciw-p02-case")||last}catch{}
+let c,w,page,part,queue="All",search="",statusFilter="All",dayFilter="All";
+let focus="",only=false,zoom=1,pan=[0,0],atlasRef="LOC-B",step=0;
+const positions={};
+const refs=f=>[...new Set(f.reports.flatMap(r=>r.refs))];
+const href=(p,n,id="")=>"#"+[p,n,id].filter(Boolean).map(encodeURIComponent).join("/");
+const link=(p,text,id="",cls="",n=c.n)=>`<a class="${cls}" href="${href(p,n,id)}">${esc(text)}</a>`;
+const button=(act,text,value="",cls="")=>`<button type="button" data-act="${act}" data-v="${esc(value)}" class="${cls}">${esc(text)}</button>`;
+const card=(title,body)=>`<section class="card"><h2>${esc(title)}</h2>${body}</section>`;
+const heading=(k,title,desc)=>`<span class="eyebrow">${esc(k)}</span><h1>${esc(title)}</h1><p class="lead">${esc(desc)}</p>`;
+const area=(id,label,value="",placeholder="")=>`<label for="${id}">${esc(label)}</label><textarea id="${id}" placeholder="${esc(placeholder)}">${esc(value)}</textarea>`;
+const select=(id,label,vals,selected)=>`<label for="${id}">${esc(label)}</label><select id="${id}">${vals.map(v=>`<option${v===selected?" selected":""}>${esc(v)}</option>`).join("")}</select>`;
+const cite=id=>link("reports",id,id);
+const sourceIds=f=>(f.sources||[f.source]).filter(id=>c.reports.some(r=>r.id===id));
+const cited=f=>sourceIds(f).map(cite).join(" ");
+function progress(f){
+ const v=workspace(f);
+ return [
+   f.reports.every(r=>v.reviews[r.id]),v.findings.length>0,
+   Object.keys(fields).every(k=>String(v.brief[k]||"").trim())
+ ].filter(Boolean).length;
+}
+function route(){
+ const chunks=location.hash.slice(1).split("/").map(x=>{try{return decodeURIComponent(x)}catch{return ""}});
+ page=Object.hasOwn(pages,chunks[0])?chunks[0]:"desk";
+ const file=cases.find(f=>f.n===chunks[1])||cases.find(f=>f.n===last)||cases[0];
+ if(file!==c){focus="";only=false;zoom=1;pan=[0,0];search="";statusFilter="All";dayFilter="All"}
+ c=file;w=workspace(c);last=c.n;part=chunks[2]||"";
+ if(page==="analysis"&&part.startsWith("ref:")){focus=part.slice(4);part="links"}
+ try{localStorage.setItem("ciw-p02-case",last)}catch{$("#storage").textContent="Temporary session"}
+ document.title=pages[page]+" | Corrections Intelligence Workbench";
+ $("#crumb").textContent="WORKBENCH / "+pages[page].toUpperCase();
+ $("nav").innerHTML=Object.entries(pages).map(([k,v])=>`<a href="${href(k,c.n)}" ${page===k?'aria-current="page"':""}>${v}</a>`).join("");
+ render();
+}
+function render(){
+ $("#view").innerHTML=({desk,reports,analysis,brief,guide})[page]();
+ if($("#plot"))drawGraph();
+}
+function desk(){
+ const next=c.reports.find(r=>!w.reviews[r.id]);
+ const action=next?link("reports","Review next report",next.id,"button"):
+   !w.findings.length?link("analysis","Write a finding","findings","button"):link("brief","Continue brief","","button");
+ const hero=`<section class="hero"><span class="eyebrow">Current file · ${c.id}</span>
+ <h2>${esc(c.title)}</h2><p>${esc(c.intro)}</p>${action}
+ <div class="stats"><div><b>${c.reports.length}</b><small>source reports</small></div>
+ <div><b>${refs(c).length}</b><small>references</small></div><div><b>${w.findings.length}</b><small>saved findings</small></div></div></section>`;
+ const workload=card("Assigned workload",`<p>Choose a case to open its file.</p><div class="row">${
+ ["All","Active","Pending"].map(x=>button("queue",x,x,x===queue?"active":"")).join("")}</div><hr>${
+ cases.filter(f=>queue==="All"||f.queue===queue).map(f=>`<a class="entry ${f===c?"selected":""}" href="${href("desk",f.n)}">
+ <small>${f.id} · ${f.queue}</small><b>${esc(f.title)}</b><small>${f.priority} · ${progress(f)}/3 milestones</small></a>`).join("")}`);
+ const assignment=card("Your assignment",`<p>${esc(c.question)}</p><span class="eyebrow">Follow-up checks</span>${
+ c.gaps.map((g,i)=>`<label class="check"><input type="checkbox" data-gap="${i}" ${w.checks[i]?"checked":""}>${esc(g)}</label>`).join("")}
+ <hr>${area("deskNote","Case notebook",w.note,"What do you need to check next?")}`);
+ return heading("Operations / assigned work","Case desk","Select a fictional case. Each file has its own reviews, findings and brief.")+
+ `<div class="grid"><div>${hero}${workload}</div><div>${assignment}${card("First time here?",
+ `<p>See how one observation becomes a cited finding.</p>${link("guide","Start the walkthrough","","button")}`)}</div></div>`;
+}
+function currentReport(){return c.reports.find(r=>r.id===part)||c.reports[0]}
+function register(){
+ const q=search.trim().toLowerCase(),selected=currentReport();
+ const list=c.reports.filter(r=>(statusFilter==="All"||(statusFilter==="Reviewed")===!!w.reviews[r.id])&&
+ [r.id,r.title,r.origin,r.body,...r.refs].join(" ").toLowerCase().includes(q));
+ return list.length?list.map(r=>`<a class="entry ${r===selected?"selected":""}" href="${href("reports",c.n,r.id)}">
+ <small>${r.id} · ${r.day} Nov · ${w.reviews[r.id]?"Reviewed":"Awaiting review"}</small><b>${esc(r.title)}</b></a>`).join(""):
+ `<p class="note">No matches. Clear the search or change the review filter.</p>`;
+}
+function reports(){
+ const r=currentReport(),v=w.drafts[r.id]||w.reviews[r.id]||{};
+ const rating=(id,label,options,value)=>select(id,label,[...new Set(["Choose a rating",...options,...(value?[value]:[])])],value);
+ return heading(c.id+" / evidence","Source reporting","Read the record. Then assess the source and the specific claim separately.")+
+ `<div class="grid"><div>${card("Report register",`<label for="search">Search reports</label><input id="search" value="${esc(search)}" placeholder="Report, source, keyword or reference">
+ ${select("filter","Review status",["All","Awaiting review","Reviewed"],statusFilter)}<div id="register">${register()}</div>`)}</div>
+ <article class="card"><span class="eyebrow">${r.id} · ${r.day} Nov 2026</span><h2>${esc(r.title)}</h2>
+ <p class="mini">${esc(r.origin)}</p><p>${esc(r.body)}</p><div class="note"><b>Record limitation</b><br>${esc(r.limit)}</div>
+ <div class="row">${r.refs.map(k=>link("analysis",k,"ref:"+k,"button")).join("")}</div><hr><h3>Your source review</h3>
+ <form id="review">${rating("rel","How reliable is the source?",["Generally reliable","Mixed record","Unknown"],v.reliability)}
+ ${rating("cred","How credible is this information?",["Corroborated","Plausible","Unverified"],v.credibility)}
+ ${area("reason","Reason for your ratings",v.note,"Name a supporting detail or a limitation.")}
+ <div class="row"><button class="primary">Save review</button>${link("analysis","Write a finding","findings","button")}</div></form></article></div>`;
+}
+function analysis(){
+ const t=Object.hasOwn(tabs,part)?part:"links";
+ return heading(c.id+" / analysis","Analytical workspace",c.question)+
+ `<div class="row tabs">${Object.entries(tabs).map(([k,v])=>link("analysis",v,k,"button "+(t===k?"active":""))).join("")}</div>`+
+ ({links:graph,atlas:across,timeline,hypotheses,findings})[t]();
+}
+function graph(){
+ return `<div class="grid"><section class="card"><span class="eyebrow">Evidence map</span><h2>Case connections</h2>
+ <p>Circles are references. Boxes are reports. A line means that report mentions that reference.</p>
+ <div class="row">${button("zoom","Zoom in","+")}${button("zoom","Zoom out","-")}${button("fit","Fit chart")}</div>
+ <div id="plot"></div><label for="nodePicker">Inspect a node</label><select id="nodePicker"></select>
+ <label class="check"><input id="neighbors" type="checkbox" ${only?"checked":""}>Show only this node and its neighbors</label>
+ <small>Drag a node to rearrange it. Drag empty space to pan. You can also use the node list.</small>
+ </section><div id="detail"></div></div>`;
+}
+function drawGraph(){
+ const rr=refs(c),all=[...rr,...c.reports.map(r=>r.id)];
+ if(!all.includes(focus))focus=rr[0];
+ const selected=c.reports.find(r=>r.id===focus);
+ const neighbors=selected?selected.refs:c.reports.filter(r=>r.refs.includes(focus)).map(r=>r.id);
+ const active=new Set([focus,...neighbors]),coords={};
+ function ring(list,rx,ry,offset){
+   list.forEach((id,i)=>{const t=Math.PI*2*i/list.length+offset;coords[id]=[270+rx*Math.cos(t),180+ry*Math.sin(t)]});
+ }
+ ring(rr,103,70,-Math.PI/2);ring(c.reports.map(r=>r.id),211,139,-1.36);
+ Object.assign(coords,positions[c.n]||{});
+ const visible=id=>!only||active.has(id);
+ let lines="",nodes="";
+ for(const r of c.reports)for(const id of r.refs){
+   if(!visible(id)||!visible(r.id))continue;
+   const [x,y]=coords[id],[u,v]=coords[r.id],on=id===focus||r.id===focus;
+   lines+=`<line x1="${x}" y1="${y}" x2="${u}" y2="${v}" stroke="${on?"#246e61":"#bdcdc9"}" stroke-width="${on?3:1.5}"/>`;
+ }
+ for(const id of all){
+   if(!visible(id))continue;
+   const [x,y]=coords[id],report=c.reports.find(r=>r.id===id),on=id===focus;
+   nodes+=`<g data-node="${id}"><title>${esc(id+" · "+(report?.title||labels[id]||id))}</title>`+
+   (report?`<rect x="${x-29}" y="${y-13}" width="58" height="26" rx="3" fill="${on?"#edc681":"white"}" stroke="#899d99"/>`:
+   `<circle cx="${x}" cy="${y}" r="24" fill="${on?"#edc681":"#1b5550"}"/>`)+
+   `<text x="${x}" y="${y+4}" fill="${report||on?"#192f39":"white"}">${report?"RPT "+id.slice(-2):id}</text></g>`;
+ }
+ $("#plot").innerHTML=`<svg class="chart" id="map" viewBox="${270-270/zoom+pan[0]} ${180-180/zoom+pan[1]} ${540/zoom} ${360/zoom}" aria-label="Report and reference network">${lines}${nodes}</svg>`;
+ const picker=$("#nodePicker");
+ if(picker.dataset.case!==c.n){
+   picker.innerHTML=all.map(id=>`<option value="${id}">${esc(id+" · "+(labels[id]||c.reports.find(r=>r.id===id)?.title||id))}</option>`).join("");
+   picker.dataset.case=c.n;
+ }
+ picker.value=focus;
+ const others=selected?[]:cases.filter(f=>f!==c&&refs(f).includes(focus));
+ $("#detail").innerHTML=card(selected?"Selected report":"Reference detail",
+ `<span class="eyebrow">${focus}</span><h3>${esc(selected?.title||labels[focus]||focus)}</h3>`+
+ (selected?`<p>${esc(selected.body)}</p>${cite(selected.id)}`:
+ `<p>${neighbors.length} reports in this file mention this reference.</p>`+
+ c.reports.filter(r=>r.refs.includes(focus)).map(r=>`<p>${cite(r.id)} · ${esc(r.title)}</p>`).join("")))+
+ card("Cross-case check",selected?"<p>Select a reference to check for matches in the other files.</p>":
+ others.length?`<p class="note">The same identifier appears elsewhere. That gives you another record to check.</p>`+
+ others.map(f=>`<p>${link("analysis",f.id+" · "+f.title,"ref:"+focus,"",f.n)}</p>`).join(""):
+ "<p>No other case uses this identifier.</p>");
+}
+function across(){
+ const owners=k=>cases.filter(f=>refs(f).includes(k));
+ const shared=[...new Set(cases.flatMap(refs))].filter(k=>owners(k).length>1);
+ if(!shared.includes(atlasRef))atlasRef=shared[0];
+ if(!shared.length)return card("Across cases","No identifiers are shared between files.");
+ const height=Math.max(370,80*cases.length,105*shared.length);
+ const cy=i=>(i+.5)*height/cases.length,ry=i=>(i+.5)*height/shared.length;
+ let lines="",nodes="";
+ cases.forEach((f,i)=>{
+   shared.forEach((k,j)=>{if(refs(f).includes(k))lines+=`<line x1="145" y1="${cy(i)}" x2="356" y2="${ry(j)}" stroke="${k===atlasRef?"#246e61":"#b7c7c3"}" stroke-width="${k===atlasRef?4:2}"/>`});
+   nodes+=`<a href="${href("analysis",f.n,"links")}"><title>${esc(f.title)}</title><rect x="24" y="${cy(i)-16}" width="128" height="32" rx="4" fill="white" stroke="#96aaa4"/><text x="88" y="${cy(i)+4}">${f.id}</text></a>`;
+ });
+ shared.forEach((k,i)=>{nodes+=`<g data-shared="${k}"><title>${esc(labels[k]||k)}</title><circle cx="365" cy="${ry(i)}" r="26" fill="${k===atlasRef?"#edc681":"#1b5550"}"/><text x="365" y="${ry(i)+4}" fill="${k===atlasRef?"#192f39":"white"}">${k}</text></g>`});
+ return `<div class="grid">${card("Shared references",`<p>Boxes are cases. Circles are identifiers shared across files. Click a circle to see the records behind it.</p>
+ <svg class="chart" viewBox="0 0 445 ${height}" aria-label="Cross-case reference chart">${lines}${nodes}</svg>
+ <label for="atlasPick">Inspect shared reference</label><select id="atlasPick">${shared.map(k=>`<option value="${k}" ${k===atlasRef?"selected":""}>${esc(k+" · "+(labels[k]||k))}</option>`).join("")}</select>`)}
+ ${card(labels[atlasRef]||atlasRef,`<span class="eyebrow">${atlasRef} / source trail</span><p class="note">A shared place, desk or form does not establish that the people in two cases are connected.</p>`+
+ owners(atlasRef).map(f=>`<article class="event"><small>${f.id}</small><h3>${esc(f.title)}</h3>${f.reports.filter(r=>r.refs.includes(atlasRef)).map(r=>`<p>${link("reports",r.id,r.id,"",f.n)} · ${esc(r.title)}</p>`).join("")}</article>`).join(""))}</div>`;
+}
+function timeline(){
+ const days=[...new Set(c.reports.map(r=>r.day))].sort((a,b)=>a-b);
+ return card("Reporting by date",`<p>These are document counts. A later summary may repeat an earlier account.</p>`+
+ days.map(d=>`<div><span class="code">${d} Nov</span> <meter min="0" max="${c.reports.length}" value="${c.reports.filter(r=>r.day===d).length}"></meter> ${c.reports.filter(r=>r.day===d).length} report(s)</div>`).join(""))+
+ card("Chronology",select("day","Day in November 2026",["All",...days.map(String)],dayFilter)+
+ c.reports.filter(r=>dayFilter==="All"||String(r.day)===dayFilter).slice().sort((a,b)=>a.day-b.day)
+ .map(r=>`<article class="event"><small>${r.day} Nov · ${esc(r.origin)}</small><h3>${esc(r.title)}</h3><p>${esc(r.body)}</p>${cite(r.id)}</article>`).join(""));
+}
+function hypotheses(){
+ return `<div class="grid">${c.hyp.map((h,i)=>card("Explanation "+(i+1),
+ `<p>${esc(h)}</p>${area("hyp"+i,"Evidence for or against",w.hyp[i],"Which record supports or weakens this explanation?")}`)).join("")}</div>`+
+ card("Reports to compare",`<p>Check whether the accounts came from different observers.</p><div class="citations">${c.reports.map(r=>cite(r.id)).join(" ")}</div>`);
+}
+function findings(){
+ const d=w.fd||{};
+ return `<div class="grid">${card("Record a finding",`<form id="finding"><label for="ft">Short title</label><input id="ft" maxlength="120" required value="${esc(d.title)}">
+ ${area("fx","What can you support?",d.text)}${select("fc","Confidence",["Low","Moderate","High"],d.confidence||"Low")}
+ <fieldset><legend>Supporting reports</legend>${c.reports.map(r=>`<label class="check"><input type="checkbox" name="source" value="${r.id}" ${(d.sources||[]).includes(r.id)?"checked":""}>${r.id} · ${esc(r.title)}</label>`).join("")}</fieldset>
+ <button class="primary">Save finding</button></form>`)}
+ <div>${card("Evidence notebook",w.findings.length?w.findings.map((f,i)=>`<article class="event">
+ <small>${esc(f.confidence)} confidence</small><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p>
+ <p class="citations">${cited(f)}</p>${button("remove","Remove finding",i)}</article>`).join(""):
+ "<p>No findings yet. Cite at least one report when you write your first one.</p>")}
+ ${link("brief","Open intelligence brief","","button active")}</div></div>`;
+}
+function findingDraft(){
+ return {title:$("#ft").value.trim(),text:$("#fx").value.trim(),confidence:$("#fc").value,
+ sources:[...document.querySelectorAll('[name="source"]:checked')].map(x=>x.value)};
+}
+function brief(){
+ return heading(c.id+" / product","Intelligence brief","Write the judgment in your own words. The cited findings below stay attached to your brief.")+
+ `<div class="grid">${card("Draft assessment",`<label for="briefTitle">Brief title</label><input id="briefTitle" placeholder="${esc(c.title)}" value="${esc(w.brief.briefTitle)}">`+
+ Object.entries(fields).map(([k,v])=>area(k,v,w.brief[k])).join(""))}
+ <div>${card("Cited findings",w.findings.length?w.findings.map(f=>`<article class="event"><h3>${esc(f.title)}</h3><p>${esc(f.text)}</p>
+ <small>${esc(f.confidence)} confidence</small><p class="citations">${cited(f)}</p></article>`).join(""):
+ `<p>${link("analysis","Write a finding","findings")} to attach supporting records.</p>`)}
+ ${card("Brief output",`<p>Unanswered fields are marked in your export. Read through it once before you share it.</p>
+ <div class="row">${button("print","Print / Save PDF")}${button("export","Download text")}</div>`)}</div></div>`;
+}
+function briefText(){
+ return [w.brief.briefTitle||c.title,c.id+" · Fictional training brief",
+ ...Object.entries(fields).map(([k,v])=>v+"\n"+(w.brief[k]?.trim()||"[Not entered]")),
+ "Supporting findings",...(w.findings.length?w.findings.map(f=>`${f.title} · ${f.confidence} confidence\n${f.text}\nSources: ${sourceIds(f).join(", ")}`):["[No findings recorded]"])].join("\n\n");
+}
+
+const tour=[
+ ["Open the case","Case 014 asks whether shared presence shows coordination. Start with the question before choosing an explanation.","desk",""],
+ ["Read the observation","The officer saw two people in the same common area. The report does not say that they spoke or exchanged anything.","reports","RPT-014-01"],
+ ["Compare another source","The attendance sheet places both people in a scheduled program. That gives you another explanation for the overlap.","reports","RPT-014-04"],
+ ["Trace the reference","Choose P-01 in the chart. Open the report behind any line and check exactly what it says.","analysis","ref:P-01"],
+ ["Write the finding","Example: Both records support shared presence. Neither establishes coordinated communication. Cite RPT-014-01 and RPT-014-04.","analysis","findings"],
+ ["Finish the brief","Lead with the supported judgment. State the alternative explanation and one thing the reports still cannot establish.","brief",""]
+];
+function guide(){
+ const s=tour[step];
+ return heading("Reference / guided practice","Field guide","Follow one example from the original observation to a short brief.")+
+ `<div class="grid"><div>${card("Worked example: case 014",`<span class="eyebrow">Step ${step+1} of ${tour.length}</span>
+ <h3>${esc(s[0])}</h3><p class="note">${esc(s[1])}</p><div class="row">
+ ${step?button("step","Previous",-1):""}${button("step",step===tour.length-1?"Restart":"Next step",step===tour.length-1?-step:1)}
+ ${link(s[2],"Open this step in case 014",s[3],"button active","014")}</div>`)}
+ ${card("Try it yourself","<p>Switch to case 021. Four documents mention a concern. Use the source register to work out how many independent accounts you actually have.</p>"+link("desk","Open case 021","","button","021"))}</div>
+ ${card("Analyst reference",[
+ ["Source reliability","How dependable is the source? If you have no basis for judging its track record, say so."],
+ ["Information credibility","What supports this particular claim? A second document that copies the first is not independent confirmation."],
+ ["Reading a link","A line means that a report mentions an identifier. Read the report before describing the relationship."],
+ ["Writing a finding","State one supported judgment, attach the source IDs and explain uncertainty. Avoid making the wording stronger than the evidence."],
+ ["Saving your work","Your notes are stored in this browser on this device. Download a brief if you need an independent copy."]
+ ].map(([k,v])=>`<details><summary>${k}</summary><p>${v}</p></details>`).join(""))}</div>`;
+}
+
+const view=$("#view");
+view.addEventListener("input",ev=>{
+ const e=ev.target,id=e.id;
+ if(id==="search"){search=e.value;$("#register").innerHTML=register();return}
+ if(id==="deskNote")w.note=e.value;
+ else if(id==="briefTitle"||Object.hasOwn(fields,id))w.brief[id]=e.value;
+ else if(/^hyp[01]$/.test(id))w.hyp[id.slice(-1)]=e.value;
+ else if(e.closest("#review"))w.drafts[currentReport().id]={reliability:$("#rel").value,credibility:$("#cred").value,note:$("#reason").value};
+ else if(e.closest("#finding"))w.fd=findingDraft();
+ else return;
+ save();
+});
+view.addEventListener("change",ev=>{
+ const e=ev.target;
+ if(e.hasAttribute("data-gap")){w.checks[e.dataset.gap]=e.checked;save("Follow-up updated.")}
+ if(e.id==="filter"){statusFilter=e.value;$("#register").innerHTML=register()}
+ if(e.id==="day"){dayFilter=e.value;render();$("#day").focus()}
+ if(e.id==="atlasPick"){atlasRef=e.value;render();$("#atlasPick").focus()}
+ if(e.id==="nodePicker"){focus=e.value;drawGraph()}
+ if(e.id==="neighbors"){only=e.checked;drawGraph()}
+});
+view.addEventListener("submit",ev=>{
+ ev.preventDefault();
+ if(ev.target.id==="review"){
+   const reliability=$("#rel").value,credibility=$("#cred").value,note=$("#reason").value.trim();
+   if(!$("#rel").selectedIndex||!$("#cred").selectedIndex||!note){say("Choose both ratings and explain your reasoning.");return}
+   const id=currentReport().id;w.reviews[id]={reliability,credibility,note,reviewedAt:new Date().toISOString()};
+   delete w.drafts[id];save("Review saved for "+id);render();
+ }
+ if(ev.target.id==="finding"){
+   const f=findingDraft();
+   if(!f.title||!f.text||!f.sources.length){say("Add a title, a finding and at least one report.");return}
+   w.findings.unshift(f);delete w.fd;save("Finding added to the notebook and brief.");render();
+ }
+});
+
+let drag=null,ignoreClick=false;
+function point(ev){
+ const svg=$("#map"),matrix=svg?.getScreenCTM();
+ return matrix?new DOMPoint(ev.clientX,ev.clientY).matrixTransform(matrix.inverse()):null;
+}
+view.addEventListener("pointerdown",ev=>{
+ if(ev.button!==0||!ev.target.closest("#map"))return;
+ const start=point(ev);if(start)drag={start,x:ev.clientX,y:ev.clientY,id:ev.target.closest("[data-node]")?.dataset.node,moved:false};
+});
+view.addEventListener("pointermove",ev=>{
+ if(!drag||(!drag.moved&&Math.hypot(ev.clientX-drag.x,ev.clientY-drag.y)<4))return;
+ if(!drag.moved){drag.moved=true;view.setPointerCapture(ev.pointerId)}
+ const p=point(ev);if(!p)return;
+ if(drag.id)(positions[c.n]||={})[drag.id]=[p.x,p.y];
+ else pan=[pan[0]+drag.start.x-p.x,pan[1]+drag.start.y-p.y];
+ drawGraph();
+});
+function endDrag(){
+ if(drag?.moved){ignoreClick=true;setTimeout(()=>ignoreClick=false,0)}
+ drag=null;
+}
+for(const evt of ["pointerup","pointercancel","lostpointercapture"])view.addEventListener(evt,endDrag);
+view.addEventListener("pointerleave",()=>{if(drag&&!drag.moved)drag=null});
+
+view.addEventListener("click",ev=>{
+ if(ignoreClick)return;
+ const node=ev.target.closest("[data-node]"),shared=ev.target.closest("[data-shared]");
+ if(node){focus=node.dataset.node;drawGraph();return}
+ if(shared){atlasRef=shared.dataset.shared;render();return}
+ const b=ev.target.closest("[data-act]");if(!b)return;
+ const v=b.dataset.v;
+ switch(b.dataset.act){
+   case "queue":queue=v;render();break;
+   case "step":step=Math.max(0,Math.min(tour.length-1,step+Number(v)));render();break;
+   case "zoom":zoom=Math.max(.75,Math.min(3,zoom+(v==="+"?.25:-.25)));drawGraph();break;
+   case "fit":delete positions[c.n];zoom=1;pan=[0,0];only=false;$("#neighbors").checked=false;drawGraph();break;
+   case "remove":
+     if(confirm("Remove this finding from the case and its brief?")){w.findings.splice(Number(v),1);save("Finding removed.");render()}
+     break;
+   case "print":$("#printout").textContent=briefText();window.print();break;
+   case "export":{
+     const blob=new Blob([briefText()],{type:"text/plain;charset=utf-8"});
+     const u=URL.createObjectURL(blob),el=document.createElement("a");
+     el.href=u;el.download=c.id+"-brief.txt";document.body.append(el);el.click();el.remove();
+     setTimeout(()=>URL.revokeObjectURL(u),1000);break;
+   }
+ }
+});
+window.addEventListener("beforeprint",()=>{
+ $("#printout").textContent=page==="brief"?briefText():$("#view").innerText;
+});
+$(".skip").addEventListener("click",ev=>{ev.preventDefault();$("#main").focus()});
+window.addEventListener("hashchange",()=>{route();window.scrollTo(0,0);$("#main").focus({preventScroll:true})});
+route();
+</script>
 </body>
 </html>
