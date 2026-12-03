@@ -1,1060 +1,467 @@
 "use strict";
 
-// Fictional training data for case CR-2026-014.
-// No operational or personally identifiable information is used.
+const $ = s => document.querySelector(s);
+const esc = v => String(v ?? "").replace(/[&<>"']/g, c => ({
+  "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;", "'":"&#39;"
+}[c]));
 
-const REPORTS = [
-  {
-    id: "RPT-014-01",
-    shortId: "RPT-01",
-    date: "2026-11-10",
-    type: "Housing Unit Observation",
-    source: "Officer observation",
-    refs: ["P-01", "P-02"],
-    relevance: "HIGH",
-    summary: "Two fictional person identifiers were observed in the unit common area during the same period. The report documents proximity but does not describe a confirmed exchange, instruction, or agreement.",
-    value: "Provides a dated observation placing P-01 and P-02 in the same location. It can support chronology and contact analysis.",
-    limitations: "Proximity is not proof of coordination. The common area was available to multiple people, and the report does not establish intent."
-  },
-  {
-    id: "RPT-014-02",
-    shortId: "RPT-02",
-    date: "2026-11-10",
-    type: "Monitored Phone Note",
-    source: "Fictional monitoring note",
-    refs: ["P-02", "D-01"],
-    relevance: "HIGH",
-    summary: "A training note associated P-02 with a generic device reference that also appeared in an earlier administrative record. The note does not establish ownership or exclusive use.",
-    value: "Creates a reportable connection between P-02 and D-01 that can be compared with property and interview reporting.",
-    limitations: "The device reference is generic. Attribution, custody, and the identity of the user remain unverified."
-  },
-  {
-    id: "RPT-014-03",
-    shortId: "RPT-03",
-    date: "2026-11-11",
-    type: "Property Receipt",
-    source: "Administrative property record",
-    refs: ["P-01", "D-01"],
-    relevance: "MEDIUM",
-    summary: "A property record lists a generic device reference under P-01. The receipt contains no communication content and does not establish how or when the item was used.",
-    value: "Provides a separate administrative record connecting P-01 to D-01.",
-    limitations: "A property record alone cannot establish use during the relevant event period or coordination with another person."
-  },
-  {
-    id: "RPT-014-04",
-    shortId: "RPT-04",
-    date: "2026-11-11",
-    type: "Program Attendance Log",
-    source: "Administrative attendance log",
-    refs: ["P-01", "P-02"],
-    relevance: "LOW",
-    summary: "P-01 and P-02 appear on the same scheduled program attendance sheet. The event was part of a routine institutional schedule.",
-    value: "Confirms that both identifiers had a normal reason to be present in the same area.",
-    limitations: "Shared attendance may explain proximity and does not demonstrate a private association or coordinated behavior."
-  },
-  {
-    id: "RPT-014-05",
-    shortId: "RPT-05",
-    date: "2026-11-11",
-    type: "Unit Movement Log",
-    source: "Administrative movement record",
-    refs: ["P-02", "G-01"],
-    relevance: "MEDIUM",
-    summary: "A movement entry concerning P-02 contains a provisional group reference marker labeled G-01. The entry does not define the abbreviation.",
-    value: "Identifies a group reference that appears again in follow-up reporting.",
-    limitations: "The marker's origin and meaning are unknown. It should not be treated as confirmed affiliation."
-  },
-  {
-    id: "RPT-014-06",
-    shortId: "RPT-06",
-    date: "2026-11-12",
-    type: "Follow-up Observation",
-    source: "Officer observation",
-    refs: ["P-01", "G-01"],
-    relevance: "HIGH",
-    summary: "A follow-up report concerning P-01 used the same provisional marker G-01 while describing a separate encounter. The report did not explain the marker's meaning.",
-    value: "Provides a second appearance of G-01 and connects the reference to a separate person identifier.",
-    limitations: "Repeated terminology may reflect a shared reporting practice rather than a verified relationship."
-  },
-  {
-    id: "RPT-014-07",
-    shortId: "RPT-07",
-    date: "2026-11-12",
-    type: "Shift Assignment Log",
-    source: "Administrative roster",
-    refs: ["P-02"],
-    relevance: "LOW",
-    summary: "A routine assignment entry places P-02 in the relevant housing unit. The record contains no allegation or suspicious behavior.",
-    value: "Supports location and access analysis for the event period.",
-    limitations: "The entry is administrative and does not support an inference of coordination by itself."
-  },
-  {
-    id: "RPT-014-08",
-    shortId: "RPT-08",
-    date: "2026-11-12",
-    type: "Interview Summary",
-    source: "Uncorroborated interview account",
-    refs: ["P-01", "D-01", "G-01"],
-    relevance: "MEDIUM",
-    summary: "A fictional interview mentioned P-01, D-01, and G-01 without providing independent records or firsthand detail sufficient to verify the account.",
-    value: "Identifies possible lines of inquiry and a potential connection among three indexed references.",
-    limitations: "The account is uncorroborated. It should generate questions, not serve as a verified finding."
-  }
+const pages = {
+  index:"Case Desk", reports:"Source Reporting",
+  analysis:"Analysis", brief:"Intelligence Brief"
+};
+const desc = [
+  "Assignments and activity", "Read and compare records",
+  "Links, timeline and findings", "Judgments and next steps"
 ];
 
-const ENTITIES = [
-  {
-    id: "P-01",
-    type: "Person identifier",
-    description: "Fictional person A; appears in observation, property, attendance, and interview reporting.",
-    status: "Identity controlled"
-  },
-  {
-    id: "P-02",
-    type: "Person identifier",
-    description: "Fictional person B; appears in observation, monitoring, attendance, movement, and roster reporting.",
-    status: "Identity controlled"
-  },
-  {
-    id: "D-01",
-    type: "Device reference",
-    description: "Generic device marker; ownership, custody, and use during the relevant period are not established.",
-    status: "Attribution unresolved"
-  },
-  {
-    id: "G-01",
-    type: "Group reference",
-    description: "Provisional marker appearing in multiple reports; meaning and affiliation remain unverified.",
-    status: "Meaning unresolved"
-  }
-];
+const p = location.pathname.split("/").pop().split(".")[0] || "index";
+const query = new URLSearchParams(location.search);
 
-const STORAGE_KEY = "corrections-intelligence-workbench-v3";
-
-const emptyState = () => ({
-  reviews: {},
-  findings: [],
-  brief: {}
-});
-
-let state = loadState();
-let activeReportId = null;
-let toastTimer = null;
-
-function byId(id) {
-  return document.getElementById(id);
+function read(k, fallback) {
+  try { return JSON.parse(localStorage.getItem(k)) ?? fallback; }
+  catch { return fallback; }
 }
 
-function loadState() {
+const requested = query.get("case") || read("ciw:last-file","payment");
+const id = Object.hasOwn(CASES,requested) ? requested : "payment";
+const c = CASES[id], docs = c.docs, key = "ciw:training-files:v1:" + id;
+const w = Object.assign({
+  reviews:{}, drafts:{}, findings:[], theories:{}, brief:{}, log:[], notes:""
+}, read(key,{}));
+
+try { localStorage.setItem("ciw:last-file",JSON.stringify(id)); } catch {}
+
+const valid = n => Number.isInteger(n) && n >= 1 && n <= docs.length;
+let n = Number(query.get("s"));
+if (!valid(n)) n = 1;
+let other = Number(query.get("with"));
+if (!valid(other) || other === n) other = 0;
+
+let tab = query.get("view") || "links";
+let term = "", reviewFilter = "All", clock = "Event time", tour = 0;
+let focus = query.get("ref") || "", local = false, zoom = 1, pan = [0,0], drag = null;
+const xy = {};
+const entities = [...new Set(docs.flatMap(d => d[4].split(";")))];
+const store = $("#workspace");
+
+function link(page,text,params={},cls="",caseId=id) {
+  const qs = new URLSearchParams({case:caseId,...params}).toString();
+  return `<a class="${cls}" href="${page}.html?${esc(qs)}">${esc(text)}</a>`;
+}
+function btn(cmd,text,v="") {
+  return `<button type="button" data-do="${cmd}" data-v="${esc(v)}">${esc(text)}</button>`;
+}
+function card(label,html) {
+  return `<section class="panel pad"><h2>${esc(label)}</h2>${html}</section>`;
+}
+function cap(k,t) {
+  return `<div class="cap"><span class="k">${esc(k)}</span><h2>${esc(t)}</h2></div>`;
+}
+function heading(t) {
+  return `<span class="k">Analyst workspace</span><h1>${esc(t)}</h1>`;
+}
+function area(k,t,v) {
+  return `<label for="${k}">${esc(t)}</label><textarea id="${k}">${esc(v)}</textarea>`;
+}
+function pick(k,t,opts,val) {
+  return `<label for="${k}">${esc(t)}</label><select id="${k}">` +
+    opts.map(([v,s]) => `<option value="${esc(v)}" ${
+      String(v)===String(val)?"selected":""
+    }>${esc(s)}</option>`).join("") + "</select>";
+}
+
+const list = a => a.map(x => [x,x]);
+const source = i => link("reports",docs[i-1][0],{s:i});
+const refs = i => docs[i-1][4].split(";");
+const count = () => Object.keys(w.reviews).length;
+let timer;
+
+function tell(s) {
+  $("#notice").textContent = s;
+  clearTimeout(timer);
+  timer = setTimeout(() => $("#notice").textContent = "",3000);
+}
+function save(event) {
+  if (event) {
+    w.log.unshift({text:event,at:new Date().toISOString()});
+    w.log = w.log.slice(0,30);
+  }
   try {
-    const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-
-    return saved && typeof saved === "object"
-      ? {
-          reviews: saved.reviews || {},
-          findings: saved.findings || [],
-          brief: saved.brief || {}
-        }
-      : emptyState();
+    localStorage.setItem(key,JSON.stringify(w));
+    $("#status").textContent = "Saved in this browser";
+    if (event) tell(event);
   } catch {
-    return emptyState();
+    tell("Browser saving is unavailable. Export your brief before closing.");
   }
 }
 
-function saveState() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
-  updateGlobalProgress();
+function shell() {
+  document.title = pages[p] + " | Corrections Intelligence Workbench";
+  $("#rail").innerHTML = `
+    <div class="brand">
+      <b class="seal">CI</b>
+      <div><b>Corrections Intelligence</b><small>Analytical Workbench</small></div>
+    </div>
+    <div class="selected"><span class="k">Selected file</span><b>${esc(c.name)}</b></div>
+    <nav aria-label="Workspace">
+      ${Object.entries(pages).map(([k,v],i) => `
+        <a href="${k}.html?case=${id}" ${k===p?'aria-current="page" class="on"':""}>
+          ${String(i+1).padStart(2,"0")} &nbsp; ${v}<small>${desc[i]}</small>
+        </a>`).join("")}
+    </nav>
+    <div class="railfoot">TRAINING EDITION<small>Fictional records · browser-local drafts</small></div>`;
+  $("#bar").innerHTML = `<div class="line meta">
+    <span>CASEWORK / ${esc(pages[p].toUpperCase())}</span>
+    <span id="status">Local workspace</span></div>`;
 }
 
-function create(tag, className, text) {
-  const element = document.createElement(tag);
-
-  if (className) {
-    element.className = className;
-  }
-
-  if (text !== undefined) {
-    element.textContent = text;
-  }
-
-  return element;
-}
-
-function formatDate(date) {
-  return new Date(`${date}T12:00:00`).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric"
-  });
-}
-
-function showToast(message) {
-  const toast = byId("toast");
-
-  if (!toast) {
-    return;
-  }
-
-  clearTimeout(toastTimer);
-  toast.textContent = message;
-  toast.classList.add("show");
-
-  toastTimer = setTimeout(() => {
-    toast.classList.remove("show");
-  }, 2600);
-}
-
-function briefFieldCompletion() {
-  const required = [
-    "briefBluf",
-    "briefJudgments",
-    "briefConfidence",
-    "briefAlternative",
-    "briefGaps",
-    "briefRecommendations"
-  ];
-
-  const completed = required.filter((key) => {
-    return String(state.brief[key] || "").trim();
-  }).length;
-
-  return Math.round((completed / required.length) * 100);
-}
-
-function overallProgress() {
-  const reviewPoints =
-    (Object.keys(state.reviews).length / REPORTS.length) * 55;
-
-  const findingPoints =
-    Math.min(state.findings.length / 2, 1) * 20;
-
-  const briefPoints =
-    (briefFieldCompletion() / 100) * 25;
-
-  return Math.round(reviewPoints + findingPoints + briefPoints);
-}
-
-function updateGlobalProgress() {
-  const progress = overallProgress();
-  const reviewed = Object.keys(state.reviews).length;
-
-  if (byId("sidebarProgress")) {
-    byId("sidebarProgress").textContent = `${progress}%`;
-  }
-
-  if (byId("sidebarProgressBar")) {
-    byId("sidebarProgressBar").style.width = `${progress}%`;
-  }
-
-  if (byId("overviewProgress")) {
-    byId("overviewProgress").textContent = `${progress}%`;
-  }
-
-  if (byId("overviewFindingCount")) {
-    byId("overviewFindingCount").textContent =
-      String(state.findings.length).padStart(2, "0");
-  }
-
-  if (byId("reviewStatus")) {
-    byId("reviewStatus").textContent = `${reviewed}/8`;
-  }
-
-  if (byId("findingStatus")) {
-    byId("findingStatus").textContent =
-      String(state.findings.length);
-  }
-
-  if (byId("briefStatus")) {
-    byId("briefStatus").textContent =
-      briefFieldCompletion()
-        ? `${briefFieldCompletion()}%`
-        : "Not started";
-  }
-
-  const checklist = byId("overviewChecklist");
-
-  if (checklist) {
-    checklist
-      .querySelector('[data-check="review"]')
-      .classList.toggle("complete", reviewed === REPORTS.length);
-
-    checklist
-      .querySelector('[data-check="finding"]')
-      .classList.toggle("complete", state.findings.length >= 1);
-
-    checklist
-      .querySelector('[data-check="brief"]')
-      .classList.toggle("complete", briefFieldCompletion() === 100);
-  }
-}
-
-function initializeShell() {
-  const page = document.body.dataset.page;
-  const activeLink = document.querySelector(`[data-nav="${page}"]`);
-
-  if (activeLink) {
-    activeLink.classList.add("active");
-  }
-
-  const menuButton = byId("menuButton");
-  const sidebar = byId("sidebar");
-
-  if (menuButton && sidebar) {
-    menuButton.addEventListener("click", () => {
-      sidebar.classList.toggle("open");
-    });
-
-    sidebar.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => {
-        sidebar.classList.remove("open");
-      });
-    });
-  }
-
-  const resetButton = byId("resetWorkspace");
-
-  if (resetButton) {
-    resetButton.addEventListener("click", () => {
-      const confirmed = window.confirm(
-        "Reset all report reviews, findings, and the draft brief for this fictional case?"
-      );
-
-      if (!confirmed) {
-        return;
-      }
-
-      state = emptyState();
-      localStorage.removeItem(STORAGE_KEY);
-      updateGlobalProgress();
-      showToast("Case workspace reset.");
-    });
-  }
-}
-
-function renderReports() {
-  const tbody = byId("reportTableBody");
-
-  if (!tbody) {
-    return;
-  }
-
-  const query =
-    (byId("reportSearch").value || "").trim().toLowerCase();
-
-  const relevance = byId("relevanceFilter").value;
-  const reviewState = byId("reviewFilter").value;
-
-  const filtered = REPORTS.filter((report) => {
-    const searchable = [
-      report.id,
-      report.type,
-      report.source,
-      report.summary,
-      ...report.refs
-    ]
-      .join(" ")
-      .toLowerCase();
-
-    const matchesQuery =
-      !query || searchable.includes(query);
-
-    const matchesRelevance =
-      relevance === "ALL" ||
-      report.relevance === relevance;
-
-    const isReviewed =
-      Boolean(state.reviews[report.id]);
-
-    const matchesState =
-      reviewState === "ALL" ||
-      (reviewState === "REVIEWED"
-        ? isReviewed
-        : !isReviewed);
-
-    return (
-      matchesQuery &&
-      matchesRelevance &&
-      matchesState
-    );
-  });
-
-  tbody.replaceChildren();
-
-  filtered.forEach((report) => {
-    const row = create("tr");
-
-    row.tabIndex = 0;
-    row.setAttribute(
-      "aria-label",
-      `Open ${report.id}`
-    );
-
-    row.addEventListener("click", () => {
-      openReport(report.id);
-    });
-
-    row.addEventListener("keydown", (event) => {
-      if (
-        event.key === "Enter" ||
-        event.key === " "
-      ) {
-        openReport(report.id);
-      }
-    });
-
-    row.append(
-      create("td", "", report.id)
-    );
-
-    row.append(
-      create("td", "", formatDate(report.date))
-    );
-
-    row.append(
-      create("td", "", report.type)
-    );
-
-    const refCell = create("td");
-    const pills = create("div", "entity-pills");
-
-    report.refs.forEach((ref) => {
-      pills.append(
-        create("span", "entity-pill", ref)
-      );
-    });
-
-    refCell.append(pills);
-    row.append(refCell);
-
-    const relevanceCell = create("td");
-
-    relevanceCell.append(
-      create(
-        "span",
-        `relevance ${report.relevance.toLowerCase()}`,
-        report.relevance
-      )
-    );
-
-    row.append(relevanceCell);
-
-    const stateCell = create("td");
-    const reviewed =
-      Boolean(state.reviews[report.id]);
-
-    stateCell.append(
-      create(
-        "span",
-        `review-state ${
-          reviewed ? "reviewed" : "open"
-        }`,
-        reviewed ? "REVIEWED" : "OPEN"
-      )
-    );
-
-    row.append(stateCell);
-    tbody.append(row);
-  });
-
-  byId("reportCount").textContent =
-    `Showing ${filtered.length} of ${REPORTS.length} records`;
-}
-
-function openReport(reportId) {
-  const report = REPORTS.find(
-    (item) => item.id === reportId
-  );
-
-  if (!report) {
-    return;
-  }
-
-  activeReportId = reportId;
-
-  byId("drawerReportId").textContent =
-    report.id;
-
-  byId("drawerSummary").textContent =
-    report.summary;
-
-  byId("drawerValue").textContent =
-    report.value;
-
-  byId("drawerLimitations").textContent =
-    report.limitations;
-
-  const metadata = byId("drawerMetadata");
-
-  metadata.replaceChildren();
-
-  const metadataItems = [
-    ["REPORT DATE", formatDate(report.date)],
-    ["REPORT TYPE", report.type],
-    ["SOURCE TYPE", report.source],
-    ["REFERENCES", report.refs.join(", ")]
-  ];
-
-  metadataItems.forEach(([label, value]) => {
-    const item = create("div");
-
-    item.append(
-      create("span", "", label),
-      create("strong", "", value)
-    );
-
-    metadata.append(item);
-  });
-
-  const review =
-    state.reviews[reportId] || {};
-
-  byId("sourceReliability").value =
-    review.reliability || "";
-
-  byId("informationCredibility").value =
-    review.credibility || "";
-
-  byId("reportNote").value =
-    review.note || "";
-
-  byId("reportDrawer").classList.add("open");
-  byId("drawerBackdrop").classList.add("open");
-
-  byId("reportDrawer").setAttribute(
-    "aria-hidden",
-    "false"
-  );
-
-  document.body.style.overflow = "hidden";
-}
-
-function closeReport() {
-  if (!byId("reportDrawer")) {
-    return;
-  }
-
-  byId("reportDrawer").classList.remove("open");
-  byId("drawerBackdrop").classList.remove("open");
-
-  byId("reportDrawer").setAttribute(
-    "aria-hidden",
-    "true"
-  );
-
-  document.body.style.overflow = "";
-}
-
-function initializeReportsPage() {
-  if (!byId("reportTableBody")) {
-    return;
-  }
-
-  [
-    "reportSearch",
-    "relevanceFilter",
-    "reviewFilter"
-  ].forEach((id) => {
-    byId(id).addEventListener(
-      "input",
-      renderReports
-    );
-  });
-
-  byId("closeDrawer").addEventListener(
-    "click",
-    closeReport
-  );
-
-  byId("drawerBackdrop").addEventListener(
-    "click",
-    closeReport
-  );
-
-  document.addEventListener(
-    "keydown",
-    (event) => {
-      if (event.key === "Escape") {
-        closeReport();
-      }
-    }
-  );
-
-  byId("saveReportReview").addEventListener(
-    "click",
-    () => {
-      if (!activeReportId) {
-        return;
-      }
-
-      const reliability =
-        byId("sourceReliability").value;
-
-      const credibility =
-        byId("informationCredibility").value;
-
-      const note =
-        byId("reportNote").value.trim();
-
-      if (
-        !reliability ||
-        !credibility ||
-        !note
-      ) {
-        showToast(
-          "Select both ratings and enter an analyst note."
-        );
-        return;
-      }
-
-      state.reviews[activeReportId] = {
-        reliability,
-        credibility,
-        note,
-        reviewedAt: new Date().toISOString()
-      };
-
-      saveState();
-      renderReports();
-
-      showToast(
-        `${activeReportId} review saved.`
-      );
-
-      closeReport();
-    }
-  );
-
-  byId("copyCitation").addEventListener(
-    "click",
-    async () => {
-      if (!activeReportId) {
-        return;
-      }
-
-      const text =
-        `Corrections Intelligence Workbench, Case CR-2026-014, ${activeReportId}.`;
-
-      try {
-        await navigator.clipboard.writeText(text);
-        showToast("Report citation copied.");
-      } catch {
-        showToast(text);
-      }
-    }
-  );
-
-  renderReports();
-}
-
-function renderEntities() {
-  const tbody = byId("entityTableBody");
-
-  if (!tbody) {
-    return;
-  }
-
-  tbody.replaceChildren();
-
-  ENTITIES.forEach((entity) => {
-    const row = create("tr");
-
-    const reports = REPORTS
-      .filter((report) => {
-        return report.refs.includes(entity.id);
-      })
-      .map((report) => report.shortId)
-      .join(", ");
-
-    row.append(
-      create("td", "", entity.id),
-      create("td", "", entity.type),
-      create("td", "", entity.description),
-      create("td", "", reports),
-      create("td", "", entity.status)
-    );
-
-    tbody.append(row);
-  });
-}
-
-function renderTimeline() {
-  const container = byId("timelineList");
-
-  if (!container) {
-    return;
-  }
-
-  container.replaceChildren();
-
-  const dates = [
-    ...new Set(
-      REPORTS.map((report) => report.date)
-    )
-  ];
-
-  dates.forEach((date) => {
-    const day = create(
-      "div",
-      "timeline-day"
-    );
-
-    day.append(
-      create(
-        "div",
-        "timeline-date",
-        formatDate(date)
-      )
-    );
-
-    const events = create(
-      "div",
-      "timeline-events"
-    );
-
-    REPORTS
-      .filter((report) => report.date === date)
-      .forEach((report) => {
-        const event = create(
-          "article",
-          "timeline-event"
-        );
-
-        const title = create(
-          "strong",
-          "",
-          report.type
-        );
-
-        title.append(
-          create(
-            "span",
-            "",
-            report.shortId
-          )
-        );
-
-        event.append(
-          title,
-          create("p", "", report.summary)
-        );
-
-        events.append(event);
-      });
-
-    day.append(events);
-    container.append(day);
-  });
-}
-
-function populateFindingSources() {
-  const select = byId("findingSource");
-
-  if (!select) {
-    return;
-  }
-
-  select.replaceChildren();
-
-  const placeholder = create(
-    "option",
-    "",
-    "Select report"
-  );
-
-  placeholder.value = "";
-  select.append(placeholder);
-
-  REPORTS.forEach((report) => {
-    const option = create(
-      "option",
-      "",
-      `${report.id} — ${report.type}`
-    );
-
-    option.value = report.id;
-    select.append(option);
-  });
-}
-
-function renderFindings() {
-  const list = byId("findingList");
-
-  if (!list) {
-    return;
-  }
-
-  list.replaceChildren();
-
-  if (byId("findingCountChip")) {
-    byId("findingCountChip").textContent =
-      `${state.findings.length} SAVED`;
-  }
-
-  if (!state.findings.length) {
-    list.append(
-      create(
-        "div",
-        "empty-state",
-        "No findings saved. Add a source-linked assessment above."
-      )
-    );
-
-    return;
-  }
-
-  state.findings.forEach((finding) => {
-    const item = create(
-      "article",
-      "finding-item"
-    );
-
-    const copy = create("div");
-
-    copy.append(
-      create("h3", "", finding.title),
-      create("p", "", finding.text),
-      create(
-        "small",
-        "",
-        `${finding.source} / ${finding.confidence.toUpperCase()} CONFIDENCE`
-      )
-    );
-
-    const remove = create(
-      "button",
-      "",
-      "Remove"
-    );
-
-    remove.type = "button";
-
-    remove.addEventListener("click", () => {
-      state.findings =
-        state.findings.filter((entry) => {
-          return entry.id !== finding.id;
-        });
-
-      saveState();
-      renderFindings();
-      showToast("Finding removed.");
-    });
-
-    item.append(copy, remove);
-    list.append(item);
-  });
-}
-
-function initializeAnalysisPage() {
-  if (!byId("entityTableBody")) {
-    return;
-  }
-
-  renderEntities();
-  renderTimeline();
-  populateFindingSources();
-  renderFindings();
-
-  byId("findingForm").addEventListener(
-    "submit",
-    (event) => {
-      event.preventDefault();
-
-      const finding = {
-        id: `finding-${Date.now()}`,
-        title:
-          byId("findingTitle").value.trim(),
-        text:
-          byId("findingText").value.trim(),
-        source:
-          byId("findingSource").value,
-        confidence:
-          byId("findingConfidence").value
-      };
-
-      if (
-        !finding.title ||
-        !finding.text ||
-        !finding.source ||
-        !finding.confidence
-      ) {
-        showToast(
-          "Complete every finding field."
-        );
-        return;
-      }
-
-      state.findings.unshift(finding);
-
-      saveState();
-      byId("findingForm").reset();
-      renderFindings();
-
-      showToast(
-        "Source-linked finding saved."
-      );
-    }
-  );
-}
-
-const BRIEF_FIELDS = [
-  "briefTitle",
-  "briefBluf",
-  "briefJudgments",
-  "briefConfidence",
-  "briefAlternative",
-  "briefGaps",
-  "briefRecommendations"
+// The desk and introductory walkthrough
+const steps = [
+  ["Requirements","Read the supervisor’s question. Write down what decision the brief needs to support."],
+  ["Planning and direction","Identify which records could settle the question and what you would need if they disagree."],
+  ["Collection","Open the supplied records. This exercise uses a fixed packet; you do not collect live information."],
+  ["Processing","Put records in order. Separate event time from filing time and mark accounts that copy earlier sources."],
+  ["Analysis and production","Compare explanations. Save a judgment with the specific reports that support it."],
+  ["Dissemination","Write for the named supervisor and export the brief. Record the next question their feedback should resolve."]
 ];
 
-function collectBriefFromForm() {
-  BRIEF_FIELDS.forEach((id) => {
-    const field = byId(id);
+function guide() {
+  return `<section class="panel pad">
+    <span class="k">Start here · about one minute</span>
+    <h2>From report to briefing</h2>
+    <p>You are the analyst at fictional North River Center. A supervisor has a question.
+    Your job is to work out what the records support, what they do not, and what to ask next.</p>
+    <details id="walk"><summary>First visit? Walk through the intelligence cycle</summary>
+    <div id="step"></div></details></section>`;
+}
+function showStep() {
+  const el = $("#step");
+  if (!el) return;
+  el.innerHTML = `<p class="k">Step ${tour+1} of 6</p>
+    <h3>${steps[tour][0]}</h3><p>${steps[tour][1]}</p>
+    <div class="row">${tour ? btn("step","Back",-1) : ""}
+    ${tour<5 ? btn("step","Next",1) : link("reports","Open the source packet",{s:1},"btn primary")}
+    </div><small>Adapted for this exercise from the
+    <a href="https://www.fbi.gov/image-repository/intelligence-cycle-graphic.jpg/view">FBI intelligence cycle</a>.</small>`;
+}
+function desk() {
+  const next = docs.findIndex((_,i) => !w.reviews[i+1]) + 1;
+  const activity = w.log.slice(0,4).map(x => `<div class="item">
+    <small>${esc(new Date(x.at).toLocaleString())} · Your work</small><br>${esc(x.text)}</div>`).join("");
+  const recent = docs.map((d,i) => ({d,i})).sort((a,b) => b.d[2].localeCompare(a.d[2]))
+    .slice(0,3).map(({d,i}) => `<div class="item"><small>${d[2]} · Filed by ${esc(d[3])}</small>
+    <br>${source(i+1)}</div>`).join("");
 
-    if (field) {
-      state.brief[id] =
-        field.value.trim();
-    }
-  });
+  return guide()+heading("Assigned case desk")+`<div class="desk">
+    <aside class="queue panel">${cap("Choose a file","Assigned workload")}
+      ${Object.entries(CASES).map(([k,f]) => link("index",f.name,{},"entry "+(k===id?"on":""),k)).join("")}
+    </aside>
+    <div class="file"><section class="panel">${cap(c.type,c.name)}
+      <div class="pad"><span class="k">Background</span><p>${esc(c.background)}</p>
+      <span class="k">Supervisor’s request</span><p>${esc(c.task)}</p>
+      <div class="note"><b>Brief for: ${esc(c.recipient)}</b><br>${esc(c.deliver)}</div>
+      <small>${count()} of ${docs.length} sources reviewed · ${w.findings.length} saved findings</small>
+      <div class="row">${next
+        ? link("reports","Review next source",{s:next},"btn primary")
+        : link("analysis","Develop assessment",{view:"findings"},"btn primary")}
+        ${link("analysis","Open timeline",{view:"timeline"},"btn")}
+      </div></div></section>
+      ${card("Case activity",activity+recent)}
+      <details class="panel pad"><summary>Planning notes and open questions</summary>
+        <ul>${c.gaps.map(g => `<li>${esc(g)}</li>`).join("")}</ul>
+        ${area("notes","Your collection priorities",w.notes)}
+      </details>
+    </div></div>`;
 }
 
-function restoreBrief() {
-  BRIEF_FIELDS.forEach((id) => {
-    const field = byId(id);
+// Reading, reviewing and comparing source material
+function register() {
+  return docs.map((d,i) => ({d,i:i+1})).filter(({d,i}) =>
+    (reviewFilter==="All" || (reviewFilter==="Reviewed")===!!w.reviews[i]) &&
+    d.slice(0,8).join(" ").toLowerCase().includes(term.toLowerCase())
+  ).map(({d,i}) => `<a class="entry ${i===n?"on":""}" href="reports.html?case=${id}&amp;s=${i}">
+    <small>${d[2]} · ${w.reviews[i]?"Reviewed":"Awaiting review"}</small><b>${esc(d[0])}</b></a>`
+  ).join("") || "<p>No matching sources.</p>";
+}
+function exhibit(i) {
+  const d = docs[i-1];
+  return `<article><span class="k">Source ${i} · ${esc(d[3])}</span>
+    <h3>${esc(d[0])}</h3><small>Event: ${d[1]} · Filed: ${d[2]} · 2026</small>
+    <p>${esc(d[5])}</p><div class="exhibit"><b>Exhibit extract</b>\n${esc(d[6])}</div>
+    <p><b>Limitation:</b> ${esc(d[7])}</p>
+    <p><b>Draws on:</b> ${d[8].map(source).join(" · ")||"No earlier packet source cited."}</p>
+    </article>`;
+}
+function reports() {
+  const d = w.drafts[n] || w.reviews[n] || {};
+  const choices = docs.map((r,i) => [i+1,r[0]]).filter(([i]) => i!==n);
+  const comparison = !other ? "" : card("Source comparison",`<div class="pair">
+    ${[n,other].map(i => `<div><h3>${esc(docs[i-1][0])}</h3>
+    <div class="exhibit">${esc(docs[i-1][6])}</div><p>${esc(docs[i-1][7])}</p>
+    ${source(i)}</div>`).join("")}</div>
+    <p>Do these records independently support the same claim, repeat it, or disagree?</p>
+    ${link("analysis","Write a finding citing both",{view:"findings",sources:n+","+other},"btn primary")}`);
 
-    if (
-      field &&
-      state.brief[id] !== undefined
-    ) {
-      field.value = state.brief[id];
-    }
-  });
+  return heading("Source reporting")+`<div class="grid"><div>`+
+    card("Source register",`<label for="search">Search this file</label>
+      <input id="search" value="${esc(term)}">
+      ${pick("filter","Status",list(["All","Awaiting review","Reviewed"]),reviewFilter)}
+      <div id="reg">${register()}</div>`)+`</div><div>`+
+    card("Selected source",exhibit(n)+pick("cmp","Compare with another report",
+      [[0,"Choose a second source"],...choices],other))+comparison+
+    card("Source review",`<form id="review">
+      ${pick("rel","Reliability of the source",list(["Choose","Generally reliable","Mixed record","Unknown"]),d.rel||"Choose")}
+      ${pick("cred","Support for this claim",list(["Choose","Corroborated","Plausible","Unverified"]),d.cred||"Choose")}
+      ${area("why","Explain your rating",d.why)}
+      <button class="primary">Save source review</button></form>`)+`</div></div>`;
 }
 
-function updateBriefQuality() {
-  if (!byId("qcList")) {
-    return;
+// The link chart. Edges mean only "mentioned in this source."
+const modes = {
+  links:"Link chart", timeline:"Timeline", origins:"Source chain",
+  theories:"Explanations", findings:"Findings"
+};
+function chart() {
+  return `<div class="grid"><div>`+
+    card("Chart controls",
+      pick("node","Inspect a reference or source",[
+        ...entities.map(x => [x,x]), ...docs.map((d,i) => ["S"+(i+1),d[0]])
+      ],focus)+`<label class="check"><input type="checkbox" id="local" ${local?"checked":""}>
+      Show neighbors only</label><div class="row">
+      ${btn("zoom","+","1")}${btn("zoom","−","-1")}${btn("fit","Fit")}</div>
+      <small>Drag a node to move it; drag empty space to pan. Boxes are sources;
+      circles are references. A line means a mention.</small>`)+
+    `<div id="inspect"></div></div>`+card("Reference chart",'<div id="plot"></div>')+`</div>`;
+}
+function draw() {
+  const sn = docs.map((_,i) => "S"+(i+1)), all = [...entities,...sn];
+  if (!all.includes(focus)) focus = entities[0];
+  const isS = k => sn.includes(k), num = k => +k.slice(1);
+  const near = isS(focus) ? refs(num(focus)) : sn.filter(k => refs(num(k)).includes(focus));
+  const active = k => !local || k===focus || near.includes(k);
+  const pos = {};
+
+  function ring(arr,rx,ry,t) {
+    arr.forEach((k,i) => {
+      const a = t+i*Math.PI*2/arr.length;
+      pos[k] = xy[k] || [300+rx*Math.cos(a),200+ry*Math.sin(a)];
+    });
   }
+  ring(entities,115,77,-1.57);
+  ring(sn,232,152,-1.35);
 
-  collectBriefFromForm();
+  let svg = "";
+  for (const k of sn) for (const v of refs(num(k))) {
+    if (!active(k) || !active(v)) continue;
+    const [x,y]=pos[k], [u,z]=pos[v], on=k===focus || v===focus;
+    svg+=`<line x1="${x}" y1="${y}" x2="${u}" y2="${z}"
+      stroke="${on?"#996b22":"#bbcad3"}" stroke-width="${on?3:1.5}"/>`;
+  }
+  for (const k of all) {
+    if (!active(k)) continue;
+    const [x,y]=pos[k], s=isS(k), label=s?"Source "+num(k):k;
+    svg+=`<g data-node="${esc(k)}"><title>${esc(s?docs[num(k)-1][0]:k)}</title>`;
+    svg+=s ? `<rect x="${x-36}" y="${y-14}" width="72" height="28" rx="3"
+                 fill="${k===focus?"#efcb88":"white"}" stroke="#869eae"/>`
+           : `<circle cx="${x}" cy="${y}" r="12" fill="${k===focus?"#b37b21":"#254962"}"/>`;
+    svg+=`<text x="${x}" y="${y+(s?4:27)}">${esc(label)}</text></g>`;
+  }
+  const box = [300-300/zoom+pan[0],200-200/zoom+pan[1],600/zoom,400/zoom].join(" ");
+  $("#plot").innerHTML=`<svg id="svg" class="map" aria-label="Source and reference map"
+    viewBox="${box}">${svg}</svg>`;
+  $("#node").value=focus;
+  $("#inspect").innerHTML=card("Source trail",isS(focus)
+    ? source(num(focus))+`<p>${esc(docs[num(focus)-1][7])}</p>`
+    : `<b>${esc(focus)}</b>`+near.map(k => `<p>${source(num(k))}</p>`).join(""));
 
-  const items = [
-    ...byId("qcList").querySelectorAll("li")
-  ];
-
-  let completed = 0;
-
-  items.forEach((item) => {
-    const field =
-      byId(item.dataset.field);
-
-    const done = Boolean(
-      field && field.value.trim()
-    );
-
-    item.classList.toggle(
-      "complete",
-      done
-    );
-
-    if (done) {
-      completed += 1;
-    }
-  });
-
-  byId("briefCompletion").textContent =
-    `${Math.round(
-      (completed / items.length) * 100
-    )}%`;
+  if (!isS(focus)) {
+    const hits=Object.entries(CASES).filter(([k,f]) =>
+      k!==id && f.docs.some(d => d[4].split(";").includes(focus)));
+    if (hits.length) $("#inspect").innerHTML+=card("Also mentioned in",
+      hits.map(([k,f])=>link("analysis",f.name,{view:"links",ref:focus},"",k)).join(" · ")+
+      "<p>A shared office is a filing link, not proof of a shared incident.</p>");
+  }
 }
 
-function renderBriefFindingSummary() {
-  const container =
-    byId("briefFindingSummary");
+// Timeline, source origins, alternate explanations and findings
+function analysis() {
+  if (!Object.hasOwn(modes,tab)) tab="links";
+  const h=heading("Analytical workspace")+'<div class="tabs">'+
+    Object.entries(modes).map(([k,t])=>link("analysis",t,{view:k},k===tab?"on":"")).join("")+"</div>";
 
-  if (!container) {
-    return;
+  if (tab==="links") return h+chart();
+
+  if (tab==="timeline") {
+    const col=clock==="Event time"?1:2;
+    const rows=docs.map((d,i)=>({d,i})).sort((a,b)=>a.d[col].localeCompare(b.d[col]))
+      .map(({d,i})=>`<article class="item"><span class="k">${d[col]} · ${clock}</span>
+        <b>${source(i+1)}</b><p>${esc(d[6]).replaceAll("\n","<br>")}</p>
+        <small>Event: ${d[1]} / Filed: ${d[2]}</small></article>`).join("");
+    return h+card("Chronology",pick("clock","Order by",list(["Event time","Filing time"]),clock)+rows);
   }
+  if (tab==="origins") return h+card("Where did the account come from?",
+    "<p>Follow the documents a report actually cites. Two documents can have one origin.</p>"+
+    docs.map((d,i)=>`<div class="item"><b>${source(i+1)}</b><br>${esc(d[3])} · ${
+      d[8].length?"Draws on "+d[8].map(source).join(" and "):"No earlier packet source cited."
+    }</div>`).join(""));
+  if (tab==="theories") return h+'<div class="pair">'+
+    c.theories.map((t,i)=>card("Explanation "+(i+1),`<p>${esc(t)}</p>`+
+      area("h"+i,"Evidence for, against, or still missing",w.theories[i]))).join("")+
+    "</div>"+card("Source packet",docs.map((_,i)=>source(i+1)).join(" · "));
 
-  container.replaceChildren();
-
-  if (!state.findings.length) {
-    container.append(
-      create(
-        "p",
-        "",
-        "No analytical findings saved yet."
-      )
-    );
-
-    return;
-  }
-
-  state.findings.forEach((finding) => {
-    const item = create(
-      "div",
-      "mini-finding"
-    );
-
-    item.append(
-      create(
-        "strong",
-        "",
-        finding.title
-      ),
-      create(
-        "small",
-        "",
-        `${finding.source} / ${finding.confidence} confidence`
-      )
-    );
-
-    container.append(item);
-  });
+  const d=w.fd||{}, selected=d.sources||[];
+  return h+'<div class="pair">'+card("Write a finding",`<form id="finding">
+    ${area("judgment","One supported judgment",d.text)}
+    ${pick("confidence","Confidence",list(["Low","Moderate","High"]),d.conf||"Low")}
+    <fieldset><legend>Supporting sources</legend>
+    ${docs.map((r,i)=>`<label class="check"><input type="checkbox" name="src" value="${i+1}"
+      ${selected.includes(i+1)?"checked":""}>${esc(r[0])}</label>`).join("")}
+    </fieldset>${area("limit","What can’t these sources establish?",d.limit)}
+    <button class="primary">Save finding</button></form>`)+
+    card("Saved findings",findings(true)+link("brief","Open the brief",{},"btn"))+"</div>";
+}
+function findings(edit) {
+  return w.findings.map((f,i)=>`<article class="item"><span class="k">${esc(f.conf)} confidence</span>
+    <b>${esc(f.text)}</b><p>Limit: ${esc(f.limit)}</p><p>${f.sources.map(source).join(" · ")}</p>
+    ${edit?btn("remove","Remove finding",i):""}</article>`).join("")||"<p>No findings saved yet.</p>";
 }
 
-function initializeBriefPage() {
-  if (!byId("briefForm")) {
-    return;
-  }
-
-  restoreBrief();
-  renderBriefFindingSummary();
-  updateBriefQuality();
-
-  BRIEF_FIELDS.forEach((id) => {
-    const field = byId(id);
-
-    if (field) {
-      field.addEventListener(
-        "input",
-        updateBriefQuality
-      );
-    }
-  });
-
-  byId("saveBrief").addEventListener(
-    "click",
-    () => {
-      collectBriefFromForm();
-      saveState();
-      updateBriefQuality();
-
-      showToast(
-        "Draft intelligence brief saved in this browser."
-      );
-    }
-  );
-
-  byId("printBrief").addEventListener(
-    "click",
-    () => {
-      window.print();
-    }
-  );
+// The briefing page and exports
+const fields = {
+  bottom:"Bottom line", alternative:"Alternative explanation",
+  gap:"Outstanding question", next:"Recommended follow-up"
+};
+function brief() {
+  return heading("Intelligence brief")+'<div class="pair">'+
+    card("Assessment for "+c.recipient,`<p>${esc(c.deliver)}</p>`+
+      Object.entries(fields).map(([k,t])=>area(k,t,w.brief[k])).join("")+
+      `<div class="row">${btn("print","Print / Save PDF")}${btn("export","Download text")}</div>`)+
+    card("Cited findings",findings(false)+link("analysis","Add a finding",{view:"findings"},"btn"))+
+    "</div>";
+}
+function output() {
+  return ["TRAINING BRIEF · "+c.name,"To: "+c.recipient,
+    ...Object.entries(fields).map(([k,t])=>t+"\n"+(w.brief[k]||"[Not entered]")),
+    "Findings",...w.findings.map(f=>f.text+" ("+f.conf+" confidence)\nLimit: "+f.limit+
+      "\nSources: "+f.sources.map(i=>docs[i-1][0]+", filed "+docs[i-1][2]).join("; "))
+  ].join("\n\n");
+}
+function render() {
+  store.innerHTML=({index:desk,reports,analysis,brief})[p]();
+  if ($("#plot")) draw();
+  showStep();
+}
+function fd() {
+  return {
+    text:$("#judgment").value.trim(), limit:$("#limit").value.trim(),
+    conf:$("#confidence").value,
+    sources:[...document.querySelectorAll('[name="src"]:checked')].map(e=>+e.value)
+  };
 }
 
-initializeShell();
-updateGlobalProgress();
-initializeReportsPage();
-initializeAnalysisPage();
-initializeBriefPage();
+// Save drafts separately for each case.
+store.oninput=({target:e})=>{
+  const k=e.id;
+  if (k==="search") { term=e.value; $("#reg").innerHTML=register(); return; }
+  if (k==="notes") w.notes=e.value;
+  else if (Object.hasOwn(fields,k)) w.brief[k]=e.value;
+  else if (/^h[01]$/.test(k)) w.theories[k.slice(1)]=e.value;
+  else if (e.closest("#review")) w.drafts[n]={
+    rel:$("#rel").value,cred:$("#cred").value,why:$("#why").value
+  };
+  else if (e.closest("#finding")) w.fd=fd();
+  else return;
+  save();
+};
+store.onchange=({target:e})=>{
+  switch(e.id) {
+    case "filter": reviewFilter=e.value; $("#reg").innerHTML=register(); break;
+    case "cmp": other=+e.value; render(); $("#cmp").focus(); break;
+    case "clock": clock=e.value; render(); $("#clock").focus(); break;
+    case "node": focus=e.value; draw(); break;
+    case "local": local=e.checked; draw(); break;
+  }
+};
+store.onsubmit=e=>{
+  e.preventDefault();
+  if (e.target.id==="review") {
+    const d={rel:$("#rel").value,cred:$("#cred").value,why:$("#why").value.trim()};
+    if (d.rel==="Choose" || d.cred==="Choose" || !d.why)
+      return tell("Choose both ratings and explain them.");
+    w.reviews[n]=d;
+    delete w.drafts[n];
+    save("Reviewed: "+docs[n-1][0]);
+  } else {
+    const d=fd();
+    if (!d.text || !d.limit || !d.sources.length)
+      return tell("Add a judgment, a limitation and a citation.");
+    w.findings.unshift(d);
+    delete w.fd;
+    save("Added a cited finding");
+  }
+  render();
+};
+
+// Chart gestures
+function pos(e) {
+  const m=$("#svg")?.getScreenCTM();
+  return m?new DOMPoint(e.clientX,e.clientY).matrixTransform(m.inverse()):null;
+}
+store.onpointerdown=e=>{
+  if (e.button===0 && e.target.closest("#svg")) drag={
+    start:pos(e),id:e.target.closest("[data-node]")?.dataset.node,x:e.clientX,y:e.clientY
+  };
+};
+store.onpointermove=e=>{
+  if (!drag?.start || (!drag.moved && Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<4)) return;
+  if (!drag.moved) { drag.moved=true; store.setPointerCapture(e.pointerId); }
+  const v=pos(e);
+  if (!v) return;
+  if (drag.id) xy[drag.id]=[v.x,v.y];
+  else pan=[pan[0]+drag.start.x-v.x,pan[1]+drag.start.y-v.y];
+  draw();
+};
+store.onpointerup=store.onlostpointercapture=store.onpointercancel=()=>drag=null;
+store.onpointerleave=()=>{ if (drag && !drag.moved) drag=null; };
+
+store.onclick=e=>{
+  const node=e.target.closest("[data-node]"), b=e.target.closest("[data-do]");
+  if (node) { focus=node.dataset.node; draw(); return; }
+  if (!b) return;
+  const v=b.dataset.v;
+  switch(b.dataset.do) {
+    case "step":
+      tour=Math.max(0,Math.min(5,tour+(+v))); showStep(); break;
+    case "zoom":
+      zoom=Math.max(.75,Math.min(3,zoom+(+v)*.25)); draw(); break;
+    case "fit":
+      for (const k of Object.keys(xy)) delete xy[k];
+      pan=[0,0]; zoom=1; local=false; $("#local").checked=false; draw(); break;
+    case "remove":
+      if (confirm("Remove this finding from the brief?")) {
+        w.findings.splice(+v,1); save("Removed a finding"); render();
+      }
+      break;
+    case "print":
+      $("#paper").textContent=output(); window.print(); break;
+    case "export": {
+      const a=document.createElement("a");
+      const u=URL.createObjectURL(new Blob([output()],{type:"text/plain;charset=utf-8"}));
+      a.href=u; a.download=id+"-brief.txt"; a.click();
+      setTimeout(()=>URL.revokeObjectURL(u),1000);
+      break;
+    }
+  }
+};
+window.onbeforeprint=()=>$("#paper").textContent=p==="brief"?output():store.innerText;
+
+// Preserve both citations when moving from a comparison to a finding.
+shell();
+if (p==="analysis" && tab==="findings" && query.has("sources")) {
+  const incoming=query.get("sources").split(",").map(Number).filter(valid);
+  w.fd=w.fd||{};
+  w.fd.sources=[...new Set([...(w.fd.sources||[]),...incoming])];
+  save();
+  history.replaceState(null,"",location.pathname+"?case="+id+"&view=findings");
+}
+render();
