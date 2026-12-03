@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Source Library | Corrections Intelligence Workbench</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="cases.js"></script>
+  <script defer src="investigation.js"></script>
+  <script defer src="script.js"></script>
+</head>
+<body data-page="library">
+  <a class="skip" href="#workspace">Skip to workspace</a>
+  <aside id="rail"></aside>
+  <main>
+    <header id="bar"></header>
+    <div id="workspace" tabindex="-1">
+      <h1>Source library</h1>
+      <p class="libintro">Search the original fictional records across all four cases, or select one case to download its packet.</p>
+
+      <section class="panel pad">
+        <h2>Find a record</h2>
+        <div class="tools">
+          <div>
+            <label for="libSearch">Words in the record</label>
+            <input id="libSearch" type="search" placeholder="Try metal plate or 23:21">
+          </div>
+          <div>
+            <label for="libFile">Case</label>
+            <select id="libFile"></select>
+          </div>
+          <div>
+            <label for="libKind">Record type</label>
+            <select id="libKind"></select>
+          </div>
+        </div>
+        <div class="row">
+          <button type="button" id="clearShelf">Clear filters</button>
+          <button type="button" id="packet" hidden>Download this packet</button>
+        </div>
+      </section>
+      <section class="panel pad source-shelf">
+        <h2>Original records</h2>
+        <div id="libHits"></div>
+      </section>
+    </div>
+  </main>
+  <noscript>Enable JavaScript to open the case records.</noscript>
+  <p id="notice" role="status"></p>
+  <pre id="paper"></pre>
+</body>
+</html>
