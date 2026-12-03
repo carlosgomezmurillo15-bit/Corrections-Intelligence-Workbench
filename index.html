@@ -3,22 +3,61 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>Corrections Intelligence Workbench</title>
+  <title>Case Desk | Corrections Intelligence Workbench</title>
   <link rel="stylesheet" href="style.css">
   <script defer src="cases.js"></script>
+  <script defer src="investigation.js"></script>
   <script defer src="script.js"></script>
 </head>
-<body>
+<body data-page="index">
   <a class="skip" href="#workspace">Skip to workspace</a>
   <aside id="rail"></aside>
-
   <main>
     <header id="bar"></header>
-    <div id="workspace" tabindex="-1"></div>
-  </main>
+    <div id="workspace" tabindex="-1">
+      <section class="panel pad">
+        <span class="k">Start here · about one minute</span>
+        <h2>From report to briefing</h2>
+        <p>You are the analyst at fictional North River Center. A supervisor has a question.
+        Your job is to work out what the records support, what they do not, and what to ask next.</p>
+        <details id="walk">
+          <summary>First visit? Walk through the intelligence cycle</summary>
+          <div id="step"></div>
+        </details>
+      </section>
 
-  <p role="status" id="notice"></p>
+      <h1>Assigned case desk</h1>
+      <div class="desk">
+        <aside class="queue panel">
+          <div class="cap"><h2>Assigned workload</h2></div>
+          <div id="queue"></div>
+        </aside>
+        <div class="file">
+          <section class="panel">
+            <div id="caseTitle"></div>
+            <div class="pad">
+              <span class="k">Background</span><p id="background"></p>
+              <span class="k">Supervisor’s request</span><p id="assignment"></p>
+              <div class="note" id="recipient"></div>
+              <small id="progress"></small>
+              <div class="row" id="actions"></div>
+            </div>
+          </section>
+          <section class="panel pad">
+            <h2>Case activity</h2><div id="activity"></div>
+          </section>
+          <details class="panel pad">
+            <summary>Planning notes and open questions</summary>
+            <ul id="questions"></ul>
+            <label for="notes">Your collection priorities</label>
+            <textarea id="notes"></textarea>
+          </details>
+        </div>
+      </div>
+    </div>
+  </main>
+  <noscript>Enable JavaScript to open the case records.</noscript>
+  <p id="notice" role="status"></p>
   <pre id="paper"></pre>
-  <noscript>Enable JavaScript to open a training file.</noscript>
 </body>
 </html>
