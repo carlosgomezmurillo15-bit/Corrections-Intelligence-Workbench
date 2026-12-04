@@ -36,6 +36,7 @@ nav a{
 }
 nav a.on{background:#20394b;border-color:#e1ac50}
 nav small{margin-left:25px}
+#rail nav a{padding-block:8px}
 
 main{margin-left:240px;min-width:0}
 header{background:white;padding:11px 24px;border-bottom:1px solid var(--rule)}
@@ -104,12 +105,22 @@ textarea{min-height:78px;resize:vertical}
 .item{padding:10px 0;border-top:1px solid var(--rule)}
 details{margin:7px 0}
 fieldset{margin:10px 0;border:1px solid var(--rule)}
-.map{
-  width:100%;display:block;background:#f3f6f8;border:1px solid var(--rule);
-  touch-action:none
-}
+.map{width:100%;display:block;background:#f3f6f8;border:1px solid var(--rule);touch-action:none}
 .map text{text-anchor:middle;font:700 12px Consolas,monospace;pointer-events:none}
 .map [data-node]{cursor:pointer}
+
+.libintro{max-width:74ch}
+.records{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.records .panel{height:100%;margin:0}
+.tools{display:grid;gap:12px;grid-template-columns:2fr 1fr 1fr}
+.original{border:1px solid #b6c4cd;border-top:4px solid #223f54;background:#fff}
+.original header{padding:13px 16px;background:#eef3f5}
+.original pre{font:inherit;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;margin:0;padding:16px}
+.orig-actions{padding:0 16px 10px}
+.source-shelf .item b{display:block}
+.source-shelf .meta,.original .meta{font-size:13px}
+.openlinks{margin:0 0 12px}
+[hidden]{display:none!important}
 #paper{display:none}
 #notice:not(:empty){
   position:fixed;bottom:12px;right:12px;background:#102638;color:white;
@@ -119,6 +130,9 @@ fieldset{margin:10px 0;border:1px solid var(--rule)}
   #rail{width:195px}
   main{margin-left:195px}
   .pair{grid-template-columns:1fr}
+}
+@media(max-width:820px){
+  .tools,.records{grid-template-columns:1fr}
 }
 @media(max-width:790px){
   #rail{position:static;width:auto}
